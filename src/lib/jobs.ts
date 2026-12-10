@@ -1,0 +1,105 @@
+import { all, get, getSetting, now, run, setSetting } from "./db";
+import { makeBackup, listBackups } from "./backup";
+import { notify } from "./activity";
+import { TIMEZONE } from "./config";
+import { addDays, dayKey, timeOfDay } from "./time";
+import { spawnDailyTasks } from "./server/daily";
+import { archiveCheckin, checkinTasks } from "./server/checkins";
+import { enabledTeams } from "./server/workconf";
+import { writeSnapshotFiles } from "./server/checkinSnapshot";
+
+const g = globalThis as unknown as { __folioJobs?: boolean };
+
+export function startJobs() {
+  if (g.__folioJobs) return;
+  g.__folioJobs = true;
+  setInterval(tick, 60_000);
+  setTimeout(tick, 5_000);
+}
+
+function tick() {
+  try { backups(); } catch (e) { console.error("[jobs] backup", e); }
+  try { reminders(); } catch (e) { console.error("[jobs] reminders", e); }
+  try { dueToday(); } catch (e) { console.error("[jobs] due", e); }
+  try { dailyTasks(); } catch (e) { console.error("[jobs] daily tasks", e); }
+  try { autoArchive(); } catch (e) { console.error("[jobs] archive", e); }
+  try { snapshotFiles(); } catch (e) { console.error("[jobs] check-in snapshot", e); }
+}
+
+/** Every 5 minutes: latest check-ins as text files in data/checkins-latest (readable even if the app is down). */
+let lastSnapshot = 0;
+function snapshotFiles() {
+  if (now() - lastSnapshot < 5 * 60_000) return;
+  lastSnapshot = now();
+  writeSnapshotFiles();
+}
+
+function backups() {
+  const list = listBackups();
+  const lastHourly = list.find((b) => b.kind === "hourly")?.created_at ?? 0;
+  const lastDaily = list.find((b) => b.kind === "daily")?.created_at ?? 0;
+  const t = now();
+  if (dayKey(lastDaily, TIMEZONE) !== dayKey(t, TIMEZONE)) makeBackup("daily");
+  else if (t - lastHourly > 60 * 60_000) makeBackup("hourly");
+}
+
+function reminders() {
+  const due = all<{ id: string; user_id: string; target_type: string; target_id: string; title: string }>(
+    "SELECT * FROM reminders WHERE sent_at IS NULL AND remind_at <= ?", now());
+  for (const r of due) {
+    notify([r.user_id], null, { kind: "reminder", targetType: r.target_type, targetId: r.target_id, title: `Reminder: ${r.title}` });
+    run("UPDATE reminders SET sent_at = ? WHERE id = ?", now(), r.id);
+  }
+}
+
+/** Once a day after 9:30 local time: tell assignees what's due today. */
+function dueToday() {
+  const t = now();
+  const today = dayKey(t, TIMEZONE);
+  if (getSetting("due_notified_day") === today) return;
+  const hm = timeOfDay(t, TIMEZONE);
+  const [h, rest] = hm.split(":");
+  const hour = (Number(h) % 12) + (hm.endsWith("PM") ? 12 : 0);
+  if (hour < 9 || (hour === 9 && Number(rest.slice(0, 2)) < 30)) return;
+  setSetting("due_notified_day", today);
+  const rows = all<{ id: string; title: string; user_id: string }>(
+    `SELECT t.id, t.title, a.user_id FROM tasks t JOIN task_assignees a ON a.task_id = t.id
+     WHERE t.deleted_at IS NULL AND t.status NOT IN ('done','cancelled') AND t.kind != 'personal' AND t.due_date = ?`, today);
+  for (const r of rows) notify([r.user_id], null, { kind: "reminder", targetType: "task", targetId: r.id, title: `Due today: ${r.title}` });
+  void get;
+}
+
+function localHour(t: number): number {
+  const hm = timeOfDay(t, TIMEZONE);
+  const [h] = hm.split(":");
+  return (Number(h) % 12) + (hm.endsWith("PM") ? 12 : 0);
+}
+
+/** Recurring daily tasks: created once per day, from 6 AM. */
+function dailyTasks() {
+  const t = now();
+  if (localHour(t) < 6) return;
+  const n = spawnDailyTasks(dayKey(t, TIMEZONE));
+  if (n) console.log(`[jobs] created ${n} daily task(s)`);
+}
+
+/**
+ * Daily check-in archive (replaces the sheet's Master Sheet + archive scripts).
+ * From 7 PM it archives today for every team; it also catches up yesterday if the PC was off.
+ * Re-archiving keeps versions and only adds one when the text changed.
+ */
+function autoArchive() {
+  const t = now();
+  const today = dayKey(t, TIMEZONE);
+  const yesterday = addDays(today, -1);
+  const days = localHour(t) >= 19 ? [yesterday, today] : [yesterday];
+  for (const day of days) {
+    const key = `archived_${day}`;
+    // today: refresh every hour after 7 PM; yesterday: once
+    const last = Number(getSetting(key, "0"));
+    if (day === yesterday && last) continue;
+    if (day === today && t - last < 60 * 60_000) continue;
+    for (const team of enabledTeams()) if (checkinTasks(team, day).length) archiveCheckin(team, day, { source: "auto" });
+    setSetting(key, String(t));
+  }
+}

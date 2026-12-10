@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Folio · offline check-ins</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f7f6f3; --card:#fff; --fg:#2b2a27; --muted:#7a776f; --line:#e6e3dc; --accent:#2f6fd0; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#16171b; --card:#1f2026; --fg:#e7e5df; --muted:#9a978f; --line:#2f3038; --accent:#6aa0f0; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--fg); }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 20px 60px; }
+  .banner { display:flex; gap:12px; align-items:center; flex-wrap:wrap; padding:12px 16px; border:1px solid var(--line); border-radius:10px; background:var(--card); }
+  .dot { width:10px; height:10px; border-radius:50%; background:#d9822b; flex:none; }
+  .dot.up { background:#1f9d55; }
+  h1 { font-size: 22px; margin: 28px 0 4px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .row { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin: 16px 0 10px; }
+  button, select { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 7px; border: 1px solid var(--line); background: var(--card); color: var(--fg); cursor: pointer; }
+  button.on { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  pre { white-space: pre-wrap; font: 14px/1.7 system-ui, sans-serif; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 20px; margin: 0; }
+  .empty { padding: 30px; text-align: center; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <div class="banner">
+    <span class="dot" id="dot"></span>
+    <div style="flex:1;min-width:220px">
+      <b id="state">Folio's server isn't answering.</b>
+      <div class="muted" id="hint">These are the check-ins this browser saved last. Checking the server again every 10 seconds…</div>
+    </div>
+    <button class="primary" id="reload">Try again now</button>
+  </div>
+
+  <h1>Saved check-ins</h1>
+  <div class="muted" id="saved"></div>
+  <div id="app"></div>
+</main>
+<script>
+(function () {
+  var KEY = "folio-checkins-backup";
+  var store = null;
+  try { store = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
+  var app = document.getElementById("app");
+  var FORMATS = [["daily", "By client"], ["person", "By person"], ["weekly", "Weekly"]];
+  var state = { day: null, team: null, fmt: "daily" };
+
+  function el(tag, attrs, text) { var e = document.createElement(tag); for (var k in attrs || {}) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; }
+  function fmtTime(ms) { try { return new Date(ms).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }); } catch (e) { return new Date(ms).toString(); } }
+
+  function render() {
+    app.innerHTML = "";
+    if (!store || !store.days || !Object.keys(store.days).length) {
+      app.appendChild(el("div", { "class": "empty" }, "No check-ins are saved in this browser yet. Once Folio is back, keep it open for a minute and this page will have a copy next time."));
+      return;
+    }
+    var days = Object.keys(store.days).sort().reverse();
+    if (!state.day) state.day = days[0];
+    var snap = store.days[state.day];
+    if (!state.team || !snap.teams.some(function (t) { return t.team === state.team; })) state.team = snap.teams[0] && snap.teams[0].team;
+    document.getElementById("saved").textContent = "Last saved " + fmtTime(store.latest.savedAt) + " · this copy is from " + fmtTime(snap.savedAt);
+
+    var row = el("div", { "class": "row" });
+    var sel = el("select", { "aria-label": "Day" });
+    days.forEach(function (d) { var o = el("option", { value: d }, d.split("-").reverse().join("/")); if (d === state.day) o.selected = true; sel.appendChild(o); });
+    sel.onchange = function () { state.day = sel.value; render(); };
+    row.appendChild(sel);
+    if (snap.teams.length > 1) snap.teams.forEach(function (t) {
+      var b = el("button", { "class": t.team === state.team ? "on" : "" }, t.team); b.title = t.name;
+      b.onclick = function () { state.team = t.team; render(); }; row.appendChild(b);
+    });
+    FORMATS.forEach(function (f) {
+      var b = el("button", { "class": f[0] === state.fmt ? "on" : "" }, f[1]);
+      b.onclick = function () { state.fmt = f[0]; render(); }; row.appendChild(b);
+    });
+    var team = snap.teams.filter(function (t) { return t.team === state.team; })[0];
+    var text = team ? team[state.fmt] : "";
+    var copy = el("button", { "class": "primary", style: "margin-left:auto" }, "Copy");
+    copy.onclick = function () {
+      var done = function () { copy.textContent = "Copied"; setTimeout(function () { copy.textContent = "Copy"; }, 1500); };
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done);
+      else { var ta = el("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); done(); }
+    };
+    row.appendChild(copy);
+    app.appendChild(row);
+    app.appendChild(el("pre", {}, text || "Nothing saved for this one."));
+  }
+  render();
+
+  // come back automatically when the server answers again
+  function check() {
+    fetch("/login", { cache: "no-store", method: "HEAD" }).then(function (r) {
+      if (r.status < 500) {
+        document.getElementById("dot").className = "dot up";
+        document.getElementById("state").textContent = "Folio is up.";
+        if (direct) {
+          document.getElementById("hint").textContent = "You opened the saved copy directly. The live check-ins are in Folio.";
+          var b = document.getElementById("reload"); b.textContent = "Open Folio"; b.onclick = function () { location.href = "/checkins"; };
+          clearInterval(timer);
+        } else {
+          document.getElementById("hint").textContent = "Reloading…";
+          setTimeout(function () { location.reload(); }, 800);
+        }
+      }
+    }).catch(function () {});
+  }
+  // opened as /offline.html (not shown in place of a page by the service worker)
+  var direct = location.pathname === "/offline.html";
+  document.getElementById("reload").onclick = function () { location.reload(); };
+  var timer = setInterval(check, 10000);
+  check();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,200 @@
+/* ============================================================
+   Personal appearance: behaviour keyed off <html data-*> attributes
+   (see prefsToDataAttrs in src/lib/appearance.ts) plus the animated
+   background layers. Variables come from prefsToCss().
+   ============================================================ */
+
+/* ---------- icons ---------- */
+html[data-icon-style="filled"] svg.lucide :is(circle, rect, ellipse, polygon) { fill: currentColor; }
+html[data-icon-style="filled"] svg.lucide path { fill: currentColor; fill-opacity: 0.18; }
+html[data-icon-style="duotone"] svg.lucide :is(path, circle, rect, ellipse, polygon) { fill: currentColor; fill-opacity: 0.2; }
+html[data-icon-style="rounded"] svg.lucide { stroke-linecap: round; stroke-linejoin: round; stroke-width: calc(var(--icon-stroke, 2) + 0.4); }
+html[data-icon-style="sharp"] svg.lucide { stroke-linecap: square; stroke-linejoin: miter; }
+html[data-icon-style="minimal"] svg.lucide { stroke-width: calc(var(--icon-stroke, 2) * 0.7); opacity: 0.78; }
+
+/* ---------- sidebar: icons / labels / both ---------- */
+/* "icons" (and a collapsed sidebar) render as a slim rail: Sidebar.tsx sets data-rail and drops the labels itself. */
+html[data-sidebar-display="labels"] .sidebar:not([data-rail]) .sidebar-icon { display: none; }
+html[data-sidebar-display="labels"] .sidebar:not([data-rail]) .sidebar-item { padding-left: 10px; }
+html[data-sidebar-display="labels"] .sidebar:not([data-rail]) .sidebar-item[data-active] { box-shadow: inset 2px 0 0 var(--accent); }
+.sidebar .sidebar-icon svg.lucide { width: var(--icon-size, 16px); height: var(--icon-size, 16px); }
+
+/* ---------- status markers ("auto" leaves the component's own design alone) ---------- */
+.status-emoji { display: none; }
+html[data-status-marker="dot"] .status-chip { background: transparent !important; box-shadow: none !important; padding-inline: 0 !important; }
+html[data-status-marker="dot"] .status-dot { display: inline-block !important; }
+html[data-status-marker="pill"] .status-dot { display: none !important; }
+html[data-status-marker="pill"] .status-chip { border-radius: 999px !important; padding-inline: 8px !important; }
+html[data-status-marker="icon"] .status-chip { background: transparent !important; padding-inline: 0 !important; }
+html[data-status-marker="icon"] .status-label { display: none !important; }
+html[data-status-marker="icon"] .status-dot { display: inline-block !important; width: 10px !important; height: 10px !important; box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 18%, transparent); }
+html[data-status-marker="emoji"] .status-dot { display: none !important; }
+html[data-status-marker="emoji"] .status-emoji { display: inline !important; }
+
+/* ---------- client & page icons ---------- */
+html[data-client-icon="emoji"] .client-badge :is(.client-badge-letter, .client-badge-logo) { display: none !important; }
+html[data-client-icon="emoji"] .client-badge .client-badge-emoji { display: inline !important; }
+html[data-client-icon="emoji"] .client-badge:not(:has(.client-badge-emoji)) .client-badge-letter { display: inline !important; }
+html[data-client-icon="letter"] .client-badge :is(.client-badge-emoji, .client-badge-logo) { display: none !important; }
+html[data-client-icon="letter"] .client-badge .client-badge-letter { display: inline !important; }
+html[data-client-icon="logo"] .client-badge :is(.client-badge-emoji, .client-badge-letter) { display: none !important; }
+html[data-client-icon="logo"] .client-badge .client-badge-logo { display: inline-block !important; }
+html[data-client-icon="logo"] .client-badge:not(:has(.client-badge-logo)) .client-badge-letter { display: inline !important; }
+html[data-client-icon="icon"] .client-badge :is(.client-badge-emoji, .client-badge-letter, .client-badge-logo) { display: none !important; }
+html[data-client-icon="icon"] .client-badge { min-width: 10px; min-height: 10px; border-radius: 3px; }
+
+/* ---------- frosted glass ---------- */
+html[data-glass="on"] :is(.panel, .card, .entry-card) {
+  background: var(--glass-card) !important;
+  -webkit-backdrop-filter: blur(var(--panel-blur)) saturate(1.2);
+  backdrop-filter: blur(var(--panel-blur)) saturate(1.2);
+}
+html[data-glass="on"] .sidebar {
+  background: var(--glass-sidebar) !important;
+  -webkit-backdrop-filter: blur(var(--panel-blur)) saturate(1.2);
+  backdrop-filter: blur(var(--panel-blur)) saturate(1.2);
+}
+html[data-glass="on"] .menu {
+  background: var(--glass-elevated) !important;
+  -webkit-backdrop-filter: blur(calc(var(--panel-blur) + 8px)) saturate(1.3);
+  backdrop-filter: blur(calc(var(--panel-blur) + 8px)) saturate(1.3);
+}
+
+/* ============================================================
+   BACKGROUND LAYERS — fixed, behind everything, never clickable
+   ============================================================ */
+.fx-bg { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; contain: strict; }
+.fx-bg * { pointer-events: none; }
+.fx-bg[data-paused] *, .fx-bg[data-paused] { animation-play-state: paused !important; }
+
+/* image */
+.fx-image { position: absolute; inset: calc(var(--bg-blur, 0px) * -2); background: var(--bg-image, none) center / cover no-repeat; filter: blur(var(--bg-blur, 0px)); }
+.fx-dim { position: absolute; inset: 0; background: var(--bg); opacity: var(--bg-dim, 0.3); }
+
+/* gradient */
+.fx-gradient {
+  position: absolute; inset: -20%;
+  background:
+    radial-gradient(60% 50% at 15% 10%, color-mix(in srgb, var(--accent) 33%, transparent), transparent 70%),
+    radial-gradient(55% 55% at 90% 30%, color-mix(in srgb, #6b8cff 27%, transparent), transparent 70%),
+    radial-gradient(70% 60% at 50% 110%, color-mix(in srgb, #c06bd8 24%, transparent), transparent 70%);
+  opacity: calc(var(--bg-intensity, 1) * 0.66);
+  animation: fxGradientShift 60s ease-in-out infinite alternate;
+}
+@keyframes fxGradientShift { to { transform: translate3d(4%, -3%, 0) rotate(4deg); } }
+
+/* aurora */
+.fx-aurora { position: absolute; inset: 0; opacity: calc(0.55 * var(--bg-intensity, 1)); filter: blur(70px) saturate(1.2); }
+.fx-bg[data-scheme="light"] .fx-aurora { opacity: calc(0.32 * var(--bg-intensity, 1)); }
+.fx-aurora i { position: absolute; display: block; border-radius: 50%; mix-blend-mode: normal; }
+.fx-aurora i:nth-child(1) { width: 70vw; height: 42vh; left: -10vw; top: -8vh; background: radial-gradient(closest-side, #2dd4a8, transparent); animation: fxAuroraA 38s ease-in-out infinite alternate; }
+.fx-aurora i:nth-child(2) { width: 60vw; height: 46vh; right: -12vw; top: 4vh; background: radial-gradient(closest-side, #6d6bff, transparent); animation: fxAuroraB 46s ease-in-out infinite alternate; }
+.fx-aurora i:nth-child(3) { width: 55vw; height: 36vh; left: 20vw; top: 18vh; background: radial-gradient(closest-side, var(--accent), transparent); opacity: 0.7; animation: fxAuroraC 54s ease-in-out infinite alternate; }
+@keyframes fxAuroraA { to { transform: translate3d(18vw, 8vh, 0) scale(1.15) rotate(8deg); } }
+@keyframes fxAuroraB { to { transform: translate3d(-16vw, 10vh, 0) scale(0.9) rotate(-10deg); } }
+@keyframes fxAuroraC { to { transform: translate3d(-10vw, -6vh, 0) scale(1.25); } }
+
+/* grain */
+.fx-grain {
+  position: absolute; inset: 0; opacity: calc(0.07 * var(--bg-intensity, 1));
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+.fx-bg[data-scheme="dark"] .fx-grain { filter: invert(1); opacity: calc(0.05 * var(--bg-intensity, 1)); }
+
+/* particles */
+.fx-particles { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* ---------- night sky (ported from Ledger) ---------- */
+.fx-sky { position: absolute; inset: 0; }
+.fx-bg[data-scheme="dark"] .fx-sky {
+  background:
+    radial-gradient(90% 60% at 80% -10%, rgba(70, 96, 170, 0.22), transparent 65%),
+    radial-gradient(70% 50% at 0% 100%, rgba(90, 60, 150, 0.14), transparent 70%);
+}
+.fx-stars, .fx-skyextras { position: absolute; inset: 0; overflow: hidden; }
+/* on a light page the stars would just be grey dust — dim them right down */
+.fx-bg[data-scheme="light"] .fx-stars { opacity: 0.28; filter: invert(1) brightness(0.55); }
+.fx-bg[data-scheme="light"] .fx-skyextras { opacity: 0.3; filter: invert(1) brightness(0.6); }
+
+.fx-stars .layer { position: absolute; inset: -25%; display: block; background-repeat: repeat; }
+.fx-stars .s1 { animation: fxStarDriftA var(--sd1, 240s) linear infinite, fxTwinkleA var(--tw1, 4.5s) ease-in-out infinite alternate; }
+.fx-stars .s2 { animation: fxStarDriftB var(--sd2, 340s) linear infinite, fxTwinkleB var(--tw2, 6.5s) ease-in-out infinite alternate; }
+.fx-stars .s3 { animation: fxStarDriftA var(--sd3, 470s) linear infinite, fxTwinkleA var(--tw3, 9s) ease-in-out infinite alternate; }
+@keyframes fxStarDriftA { to { transform: translate3d(-300px, 150px, 0); } }
+@keyframes fxStarDriftB { to { transform: translate3d(210px, -105px, 0); } }
+@keyframes fxTwinkleA { 0% { opacity: 0.55; } 100% { opacity: 1; } }
+@keyframes fxTwinkleB { 0% { opacity: 0.9; } 100% { opacity: 0.45; } }
+
+.fx-stars .shoot, .fx-once .shoot {
+  position: absolute; display: block; top: 12%; left: -14%; width: 190px; height: 1.6px; border-radius: 2px; opacity: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.95));
+  filter: drop-shadow(0 0 6px rgba(180, 220, 255, 0.9));
+  animation: fxShootStar var(--shootdur, 13s) ease-in infinite;
+}
+@keyframes fxShootStar {
+  0%, 88% { opacity: 0; transform: translate3d(0, 0, 0) rotate(18deg); }
+  90% { opacity: 1; }
+  99% { opacity: 0; transform: translate3d(128vw, 42vh, 0) rotate(18deg); }
+  100% { opacity: 0; transform: translate3d(0, 0, 0) rotate(18deg); }
+}
+.fx-once { position: absolute; inset: 0; }
+.fx-once .shoot { animation-name: fxShootOnce; animation-iteration-count: 1; animation-fill-mode: forwards; }
+@keyframes fxShootOnce {
+  0% { opacity: 0; transform: translate3d(0, 0, 0) rotate(18deg) scaleX(0.2); }
+  12% { opacity: 1; transform: translate3d(9vw, 3vh, 0) rotate(18deg) scaleX(1); }
+  100% { opacity: 0; transform: translate3d(112vw, 38vh, 0) rotate(18deg) scaleX(1); }
+}
+.fx-bg[data-scheme="light"] .fx-once { filter: invert(1) brightness(0.55); opacity: 0.5; }
+
+.fx-stars .planet {
+  position: absolute; display: block; border-radius: 50%;
+  box-shadow: inset -10px -12px 26px rgba(0, 0, 0, 0.65), 0 0 30px rgba(140, 180, 255, 0.14);
+  opacity: 0.85; animation-name: fxPlanetDrift; animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite; animation-direction: alternate;
+}
+.fx-stars .planet.ringed::after {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 190%; height: 44%;
+  transform: translate(-50%, -50%) rotate(-19deg);
+  border: 3px solid rgba(226, 236, 255, 0.42); border-radius: 50%;
+  box-shadow: 0 0 12px rgba(200, 225, 255, 0.25);
+}
+@keyframes fxPlanetDrift { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-14vw, 9vh, 0); } }
+
+.fx-skyextras .moon { position: absolute; top: 7%; right: 8%; width: 124px; height: 124px; animation: fxMoonDrift 300s ease-in-out infinite alternate; }
+.fx-skyextras .moonsvg { width: 100%; height: 100%; filter: drop-shadow(0 0 26px rgba(200, 220, 255, 0.4)); }
+.fx-skyextras .moonsvg .craters circle { fill: #20263480; }
+@keyframes fxMoonDrift { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-16vw, 11vh, 0); } }
+.fx-skyextras .constel { position: absolute; opacity: 0; animation-name: fxConstBreathe; animation-timing-function: ease-in-out; animation-iteration-count: infinite; }
+.fx-skyextras .constsvg { height: auto; overflow: visible; }
+.fx-skyextras .constsvg .cline { fill: none; stroke: rgba(190, 220, 255, 0.42); stroke-width: 0.5; stroke-linecap: round; stroke-linejoin: round; }
+.fx-skyextras .constsvg .cdots circle { fill: rgba(255, 255, 255, 0.92); filter: drop-shadow(0 0 3px rgba(190, 220, 255, 0.9)); }
+@keyframes fxConstBreathe { 0%, 72%, 100% { opacity: 0; } 18%, 54% { opacity: 0.85; } }
+@media (max-width: 720px) { .fx-skyextras .moon { width: 84px; height: 84px; } }
+
+/* reduced motion: a still frame of every background */
+@media (prefers-reduced-motion: reduce) {
+  .fx-bg *, .fx-bg { animation: none !important; }
+  .fx-skyextras .constel { opacity: 0.7; }
+  .fx-stars .shoot, .fx-once .shoot { display: none; }
+}
+
+/* ============================================================
+   Settings page
+   ============================================================ */
+.ap-range { -webkit-appearance: none; appearance: none; width: 100%; height: 18px; background: transparent; cursor: pointer; }
+.ap-range::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--accent) var(--fill, 50%), var(--border-strong) var(--fill, 50%)); }
+.ap-range::-moz-range-track { height: 4px; border-radius: 4px; background: var(--border-strong); }
+.ap-range::-moz-range-progress { height: 4px; border-radius: 4px; background: var(--accent); }
+.ap-range::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: var(--bg-elevated); border: 2px solid var(--accent); box-shadow: var(--shadow-sm); }
+.ap-range::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--bg-elevated); border: 2px solid var(--accent); }
+.ap-range:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; border-radius: 6px; }
+
+.ap-seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; border-radius: calc(var(--radius) + 2px); background: var(--bg-subtle); border: 1px solid var(--border); }
+.ap-seg button { height: 26px; padding: 0 10px; border-radius: var(--radius-sm); font-size: 13px; color: var(--fg-muted); transition: background var(--dur-fast), color var(--dur-fast); display: inline-flex; align-items: center; gap: 6px; }
+.ap-seg button:hover { color: var(--fg); }
+.ap-seg button[aria-pressed="true"] { background: var(--bg-elevated); color: var(--fg); box-shadow: var(--shadow-sm); font-weight: 500; }
+
+.ap-swatch { position: relative; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--border-strong); overflow: hidden; cursor: pointer; flex-shrink: 0; }
+.ap-swatch input[type="color"] { position: absolute; inset: -8px; width: calc(100% + 16px); height: calc(100% + 16px); opacity: 0; cursor: pointer; }
+
+.ap-code { font-family: var(--font-code); font-size: 12.5px; line-height: 1.6; tab-size: 2; min-height: 220px; resize: vertical; white-space: pre; }
