@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireMe } from "@/lib/server/session";
-import { timeTrackingOn } from "@/lib/server/workconf";
+import { loadStatuses, timeTrackingOn } from "@/lib/server/workconf";
+import { shownByDefault } from "@/lib/workcfg";
 import { clientTimeline, isFavorite, listTasks } from "@/lib/server/queries";
 import { get } from "@/lib/db";
 import { TIMEZONE } from "@/lib/config";
-import { dayRange, isValidDay } from "@/lib/time";
+import { dayRange, isValidDay, todayKey } from "@/lib/time";
 import type { Client } from "@/lib/types";
 import { cx } from "@/lib/cx";
 import { TaskViews } from "@/components/worklog/TaskViews";
@@ -39,11 +40,12 @@ export default async function ClientPage({ params, searchParams }: {
   );
   let body: React.ReactNode;
   if (tab === "tasks") {
-    const tasks = sp.done ? allTasks : allTasks.filter((t) => t.status !== "done" || (t.completed_at ?? 0) > Date.now() - 7 * 86400000);
+    const statuses = loadStatuses(), today = todayKey(TIMEZONE), todayStart = dayRange(today, TIMEZONE)[0];
+    const tasks = sp.done ? allTasks : allTasks.filter((t) => shownByDefault(t, statuses, today, todayStart));
     body = (
       <>
         <div className="mb-2 flex justify-end text-sm">
-          <Link className="btn text-muted" href={sp.done ? `/clients/${id}` : `/clients/${id}?done=1`}>{sp.done ? "Hide old done tasks" : `Show all done tasks (${stats.done})`}</Link>
+          <Link className="btn text-muted" href={sp.done ? `/clients/${id}` : `/clients/${id}?done=1`}>{sp.done ? "Hide earlier done & cancelled" : `Show earlier done & cancelled`}</Link>
         </div>
         <TaskViews tasks={tasks} storageKey="folio-view-client" defaultView="board" defaultGroup="status" hideClient />
       </>

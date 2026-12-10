@@ -220,3 +220,18 @@ describe("confirmation status", () => {
     expect(S.find((x) => x.id === "in_progress")!.asksDeadline).toBe(true);
   });
 });
+
+import { ACTIVE_FILTER, shownByDefault, DEFAULT_STATUSES as STATUSES_FOR_VIS } from "../src/lib/workcfg";
+describe("task list visibility", () => {
+  const today = "2026-12-10", start = Date.UTC(2026, 11, 9, 18, 30);
+  const t = (status: string, done_date: string | null = null, completed_at: number | null = null) => ({ status, done_date, completed_at });
+  it("shows open tasks, including Hold, Paused and Preview/Message Sent", () => {
+    for (const s of ["in_progress", "hold", "paused", "preview_sent", "message_sent", "confirmation"]) expect(shownByDefault(t(s, "2026-12-01"), STATUSES_FOR_VIS, today, start)).toBe(true);
+  });
+  it("shows Done only when done today", () => {
+    expect(shownByDefault(t("done", today), STATUSES_FOR_VIS, today, start)).toBe(true);
+    expect(shownByDefault(t("done", "2026-12-09"), STATUSES_FOR_VIS, today, start)).toBe(false);
+  });
+  it("never shows Cancelled", () => expect(shownByDefault(t("cancelled"), STATUSES_FOR_VIS, today, start)).toBe(false));
+  it("Active filter has the six statuses", () => expect(ACTIVE_FILTER.sort()).toEqual(["confirmation", "in_progress", "message_sent", "paused", "preview_sent", "to_be_started"]));
+});

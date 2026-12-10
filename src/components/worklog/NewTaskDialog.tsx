@@ -2,9 +2,9 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Building2, Lock, Plus, Warehouse } from "lucide-react";
-import { Avatar, Modal, Popover, SelectList, cx, useAction } from "../ui";
+import { Avatar, Modal, Popover, SelectList, cx, useAction, useToast } from "../ui";
 import { useSession } from "../session";
-import { createClient, createTask } from "@/app/actions/work";
+import { createClient, createTask, findParkedTask } from "@/app/actions/work";
 import { PRIORITIES, PALETTE } from "@/lib/types";
 import { todayKey } from "@/lib/time";
 import { ClientChip, PriorityChip, StatusChip } from "./chips";
@@ -34,6 +34,8 @@ export function NewTaskDialog({ open, onClose, clientId, personal }: { open: boo
   const { me, users, clientMap, orderedClients, statusesForTeam, tz, teamList } = useSession();
   const router = useRouter();
   const { run, pending } = useAction();
+  const toast = useToast();
+  const [parked, setParked] = useState<{ id: string; title: string; status: string } | null>(null);
   const remembered = (k: string) => (typeof window !== "undefined" ? localStorage.getItem(k) ?? "" : "");
   const initialClient = clientId ?? remembered("folio-last-client");
   const initialWhere: Where = personal ? "personal" : clientMap.get(initialClient)?.kind === "internal" ? "internal" : "client";
@@ -57,7 +59,21 @@ export function NewTaskDialog({ open, onClose, clientId, personal }: { open: boo
   const teamStatuses = statusesForTeam(where === "personal" ? null : team || null).filter((s) => s.kind === "open" || s.id === "done");
   const st = teamStatuses.some((s) => s.id === status) ? status : teamStatuses[0]?.id ?? "";
 
+  // same name + same client already on Hold / Paused / Cancelled → creating opens that task instead
+  useEffect(() => {
+    setParked(null);
+    if (where === "personal" || !validClient || !title.trim()) return;
+    const t = setTimeout(() => { findParkedTask(validClient, title).then((r) => setParked(r && typeof r === "object" && "id" in r ? r : null)).catch(() => {}); }, 250);
+    return () => clearTimeout(t);
+  }, [where, validClient, title]);
+
   async function submit() {
+    if (parked && where !== "personal") {
+      toast(`"${parked.title}" already exists (${parked.status}). Opened it instead of making a new one.`);
+      onClose();
+      router.push(`/tasks/${parked.id}`);
+      return;
+    }
     let cid = validClient;
     if (where === "personal") cid = "personal";
     else if (!cid && where === "client" && newClient.trim()) {
@@ -129,6 +145,11 @@ export function NewTaskDialog({ open, onClose, clientId, personal }: { open: boo
 
         <Field label="Task">
           <input autoFocus className="input h-11 text-[16px]" placeholder="e.g. Homepage speed fix" value={title} onChange={(e) => setTitle(e.target.value)} />
+          {parked && where !== "personal" && (
+            <div className="mt-1.5 rounded-[var(--radius-sm)] bg-[var(--bg-hover)] px-2.5 py-1.5 text-[13px] text-muted">
+              This client already has <b className="text-fg">{parked.title}</b> ({parked.status}). Creating will open that task instead.
+            </div>
+          )}
         </Field>
 
         {where !== "personal" && (
@@ -201,7 +222,7 @@ export function NewTaskDialog({ open, onClose, clientId, personal }: { open: boo
           <span className="text-xs text-faint">{where === "personal" ? "Private to you." : "Creator + assignees can edit; everyone else can view."}</span>
           <div className="flex gap-2">
             <button type="button" className="btn" onClick={onClose}>Cancel</button>
-            <button className="btn btn-primary" disabled={pending || !title.trim()}>Create task</button>
+            <button className="btn btn-primary" disabled={pending || !title.trim()}>{parked && where !== "personal" ? "Open existing task" : "Create task"}</button>
           </div>
         </div>
       </form>

@@ -113,6 +113,19 @@ const pct = (n: number | null) => (n == null ? "–" : `${+n.toFixed(2)}%`);
 /** Never in a daily check-in, whatever the admin's status flags say. */
 const NEVER_IN_CHECKIN = new Set(["paused", "cancelled"]);
 
+/** The "Active" filter on task lists. */
+export const ACTIVE_FILTER = ["confirmation", "in_progress", "to_be_started", "preview_sent", "message_sent", "paused"];
+/** Statuses that park a task: making a task with the same name for the same client opens this one instead. */
+export const PARKED_STATUSES = ["hold", "paused", "cancelled"];
+
+/** Task lists show a task only while it isn't done or cancelled, or if it was done today. */
+export function shownByDefault(t: { status: string; done_date: string | null; completed_at: number | null }, statuses: StatusDef[], today: string, todayStart: number): boolean {
+  const kind = statusDef(statuses, t.status).kind;
+  if (kind === "cancelled") return false;
+  if (kind === "done") return t.done_date === today || (t.completed_at ?? 0) >= todayStart;
+  return true;
+}
+
 /**
  * Daily rule, same as the sheet formula: In Progress tasks always; Done / Preview Sent / Message Sent
  * only on the day they were set. Other statuses (Hold, Checking, To be Started…) stay out.

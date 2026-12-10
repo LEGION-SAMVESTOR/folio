@@ -9,7 +9,7 @@ import { indexDoc, unindex } from "@/lib/search";
 import { addDays, todayKey } from "@/lib/time";
 import { TIMEZONE } from "@/lib/config";
 import { loadStatuses } from "@/lib/server/workconf";
-import { doneDateFor, isTeam, statusDef, statusesFor } from "@/lib/workcfg";
+import { PARKED_STATUSES, doneDateFor, isTeam, statusDef, statusesFor } from "@/lib/workcfg";
 import { PALETTE, type Client, type Entry, type Task } from "@/lib/types";
 
 const refresh = () => revalidatePath("/", "layout");
@@ -97,6 +97,19 @@ async function createTask__impl(input: {
   notify(assignees, me.id, { kind: "assigned", targetType: "task", targetId: id, title: `${me.name} assigned you: ${title}`, body: client.name });
   refresh();
   return id;
+}
+
+/** A task with the same name for the same client that is on Hold, Paused or Cancelled (making it again opens this one). */
+async function findParkedTask__impl(clientId: string, title: string) {
+  await requireMe();
+  const name = clean(title, 300).toLowerCase();
+  if (!clientId || !name) return null;
+  const statuses = loadStatuses();
+  const rows = all<{ id: string; title: string; status: string; updated_at: number }>(
+    "SELECT id, title, status, updated_at FROM tasks WHERE client_id = ? AND deleted_at IS NULL AND kind != 'personal' AND lower(trim(title)) = ? ORDER BY updated_at DESC",
+    clientId, name);
+  const hit = rows.find((r) => PARKED_STATUSES.includes(r.status) || statusDef(statuses, r.status).kind === "cancelled");
+  return hit ? { id: hit.id, title: hit.title, status: statusDef(statuses, hit.status).label } : null;
 }
 
 function normCode(v: unknown): string | null {
@@ -377,6 +390,7 @@ async function taskAssigneesOf__impl(taskId: string) {
 export const createClient = safe(createClient__impl);
 export const updateClient = safe(updateClient__impl);
 export const createTask = safe(createTask__impl);
+export const findParkedTask = safe(findParkedTask__impl);
 export const updateTask = safe(updateTask__impl);
 export const setAssignees = safe(setAssignees__impl);
 export const deleteTask = safe(deleteTask__impl);

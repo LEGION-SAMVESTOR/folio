@@ -50,6 +50,10 @@ export type TaskFilter = {
   /** "personal" = only my personal to-dos; "work" = everything except personal to-dos */
   kind?: "personal" | "work";
   includeDone?: boolean;
+  /** only these status ids (e.g. the "Active" filter) */
+  statuses?: string[];
+  /** leave these status ids out (e.g. Hold) */
+  hideStatuses?: string[];
   q?: string;
 };
 
@@ -70,9 +74,15 @@ export function listTasks(f: TaskFilter): TaskWithMeta[] {
   }
   if (f.clientId) { where.push("t.client_id = ?"); params.push(f.clientId); }
   if (f.status) { where.push("t.status = ?"); params.push(f.status); }
+  const ids = (a: string[]) => "(" + (a.map((x) => "'" + x.replace(/[^a-z0-9_-]/gi, "") + "'").join(",") || "'__none'") + ")";
+  if (f.statuses?.length) where.push(`t.status IN ${ids(f.statuses)}`);
+  if (f.hideStatuses?.length) where.push(`t.status NOT IN ${ids(f.hideStatuses)}`);
+  // default: not done or cancelled yet, or done today
   if (!f.includeDone && !f.status) {
-    where.push(`(t.status IN ${kindIn("open")} OR coalesce(t.status_changed_at, t.updated_at) > ?)`);
-    params.push(Date.now() - 7 * 86400_000);
+    const today = dayKey(Date.now(), TIMEZONE);
+    where.push(`(t.status NOT IN ${kindIn("done")} AND t.status NOT IN ${kindIn("cancelled")}
+      OR t.status IN ${kindIn("done")} AND (t.done_date = ? OR coalesce(t.completed_at, 0) >= ?))`);
+    params.push(today, dayRange(today, TIMEZONE)[0]);
   }
   if (f.q) { where.push("(t.title LIKE ? OR c.name LIKE ? OR c.code LIKE ? OR t.pending LIKE ?)"); params.push(`%${f.q}%`, `%${f.q}%`, f.q, `%${f.q}%`); }
   const rows = all(
