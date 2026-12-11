@@ -1,0 +1,62 @@
+/* ============================================================
+   Motion. <html data-motion> is the person's setting: off, subtle (default)
+   or playful. Every animation lives inside the no-preference query, so the
+   device's "reduce motion" setting always wins.
+   ============================================================ */
+html { --m-dur: 200ms; --m-ease: cubic-bezier(0.2, 0.8, 0.2, 1); --m-shift: 8px; --m-scale: 0.98; }
+html[data-motion="playful"] { --m-dur: 280ms; --m-ease: cubic-bezier(0.34, 1.5, 0.5, 1); --m-shift: 18px; --m-scale: 0.93; }
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="off"]) {
+    /* pop-ups */
+    & .menu { animation: m-menu calc(var(--m-dur) * 0.7) var(--m-ease); transform-origin: top; }
+    & .modal-back { animation: m-fade var(--m-dur) ease-out; }
+    & .modal { animation: m-rise var(--m-dur) var(--m-ease); }
+    & .toast { animation: m-rise var(--m-dur) var(--m-ease); }
+    & .bulk-bar { animation: m-rise var(--m-dur) var(--m-ease); }
+    /* side panel */
+    & .task-panel { animation: m-side calc(var(--m-dur) * 1.1) var(--m-ease); }
+    & .task-panel[data-leaving] { animation: m-side-out 150ms ease-in forwards; }
+    /* the tick on a task you just finished */
+    & .tick-done { animation: m-pop 320ms cubic-bezier(0.34, 1.5, 0.5, 1); }
+    & .tick-done path { stroke-dasharray: 14; animation: m-draw 260ms 80ms ease-out backwards; }
+    & .tick-done::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid var(--success); animation: m-ring 420ms ease-out forwards; pointer-events: none; }
+    & .card-done { animation: m-card 420ms var(--m-ease); }
+  }
+  html[data-motion="playful"] .tick-done { animation-duration: 420ms; }
+}
+.tick-done { position: relative; }
+html:is([data-motion="off"]) .tick-done::after { content: none; }
+
+@keyframes m-fade { from { opacity: 0; } }
+@keyframes m-menu { from { opacity: 0; translate: 0 calc(var(--m-shift) * -0.5); scale: var(--m-scale); } }
+@keyframes m-rise { from { opacity: 0; translate: 0 var(--m-shift); scale: var(--m-scale); } }
+@keyframes m-side { from { opacity: 0; translate: calc(var(--m-shift) * 3) 0; } }
+@keyframes m-side-out { to { opacity: 0; translate: calc(var(--m-shift) * 3) 0; } }
+@keyframes m-pop { 0% { scale: 0.6; } 55% { scale: 1.2; } 100% { scale: 1; } }
+@keyframes m-draw { from { stroke-dashoffset: 14; } to { stroke-dashoffset: 0; } }
+@keyframes m-ring { from { opacity: 0.8; scale: 0.8; } to { opacity: 0; scale: 1.9; } }
+@keyframes m-card { 0% { scale: 0.97; } 45% { scale: 1.03; box-shadow: 0 0 0 3px color-mix(in srgb, var(--success) 55%, transparent); } 100% { scale: 1; } }
+
+/* switching themes */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 200ms; animation-timing-function: ease; }
+
+/* off means off. Loading spinners, the page background (its own setting) and the undo countdown stay. */
+html[data-motion="off"] :where(*):not(.animate-spin, .fx-bg, .fx-bg *, .undo-bar-time, .sk, .sk *) { transition-duration: 0s !important; animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+@media (prefers-reduced-motion: reduce) {
+  :where(*):not(.animate-spin, .fx-bg, .fx-bg *, .undo-bar-time, .sk, .sk *) { transition-duration: 0s !important; animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
+/* ---------- page placeholders ---------- */
+.sk i { display: block; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--fg) 9%, transparent); }
+.sk { animation: m-fade 160ms ease-out; }
+.sk .sk-box { border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-card); }
+.sk .sk-pill { border-radius: 999px; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="off"]) .sk i { animation: sk-breathe 1.3s ease-in-out infinite alternate; }
+  html:not([data-motion="off"]) .sk i:nth-child(even) { animation-delay: 0.2s; }
+}
+@keyframes sk-breathe { from { opacity: 1; } to { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
+html[data-motion="off"] .sk { animation: none; }

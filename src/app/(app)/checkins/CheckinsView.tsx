@@ -21,7 +21,6 @@ const FORMATS = [
   { id: "daily", label: "By client", hint: "In Progress tasks, plus Done / Preview Sent / Message Sent today, grouped ZW → KN → RW → AUJ → BM → others → Additional tasks" },
   { id: "person", label: "By person", hint: "Who is on what (Name: > task - CODE)" },
   { id: "weekly", label: "Weekly", hint: "Tasks started in the last 7 days: completed, then pending / paused, by client" },
-  { id: "gd", label: "GD style", hint: "♦ Client : N images (task) — status" },
   { id: "sheet", label: "Sheet", hint: "The same columns as the Google Sheet. Click a cell to edit it." },
 ] as const;
 const rememberTab = (id: string) => { document.cookie = `folio-checkin-tab=${id}; path=/; max-age=31536000; samesite=lax`; };
@@ -48,7 +47,7 @@ export function CheckinsView(p: {
       <div className="flex flex-wrap items-center gap-3">
         {p.teams.length > 1 && <div className="flex rounded-[var(--radius)] bg-subtle p-0.5">
           {p.teams.map((t) => (
-            <Link key={t.id} href={href({ team: t.id, tab: t.id === "GD" ? "gd" : "daily" })} title={t.name}
+            <Link key={t.id} href={href({ team: t.id, tab: "daily" })} title={t.name}
               className={cx("rounded-[var(--radius-sm)] px-4 py-1.5 text-sm font-semibold tracking-wide transition-colors duration-[var(--dur-fast)]",
                 p.team === t.id ? "bg-[var(--bg-card)] text-fg shadow-[var(--shadow-sm)]" : "text-muted hover:text-fg")}>{t.id}</Link>
           ))}

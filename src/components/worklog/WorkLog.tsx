@@ -10,6 +10,7 @@ import type { EntryEditorHandle } from "../editor/EntryEditor";
 import { addEntry, deleteEntry, editEntry, entryRevisions, restoreEntry } from "@/app/actions/work";
 import { ENTRY_TYPES, type Entry } from "@/lib/types";
 import { dateTime, dayKey, dayLabel, minutesLabel, parseDuration, timeOfDay } from "@/lib/time";
+import { slideIn } from "@/lib/motion";
 import { EntryTypeChip } from "./chips";
 import { EntryGallery, ImageAttachments, imageFiles, uploadImage } from "./EntryImages";
 
@@ -137,6 +138,9 @@ function EntryCard({ e, canEdit, canManage }: { e: E; canEdit: boolean; canManag
   const { userMap, me, tz, timeTracking } = useSession();
   const { run } = useAction();
   const [editing, setEditing] = useState(false);
+  // an entry that has only just been written settles into the list
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (Date.now() - e.created_at < 6000) slideIn(box.current, "above"); }, [e.created_at]);
   const imgs = parseImages(e.images);
   const [history, setHistory] = useState(false);
   const author = userMap.get(e.author_id);
@@ -153,7 +157,7 @@ function EntryCard({ e, canEdit, canManage }: { e: E; canEdit: boolean; canManag
   }
 
   return (
-    <div className="group relative">
+    <div ref={box} className="group relative">
       <Dot color={author?.color ?? "#999"} />
       <div className="mb-1 flex flex-wrap items-center gap-2 text-sm">
         <Avatar user={author} size={20} />

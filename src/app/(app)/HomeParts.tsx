@@ -12,7 +12,7 @@ export function HomeGreeting({ name }: { name: string }) {
   return (
     <div>
       <div className="text-sm text-muted">{date}</div>
-      <h1 className="text-[28px] font-bold leading-tight">{part}, {name.split(" ")[0]}</h1>
+      <h1 className="screen-title text-[28px] font-bold leading-tight">{part}, {name.split(" ")[0]}</h1>
     </div>
   );
 }

@@ -24,7 +24,9 @@ export default async function CheckinsPage({ searchParams }: { searchParams: Pro
   const day = sp.day && isValidDay(sp.day) && sp.day <= today ? sp.day : today;
 
   // people who prefer the sheet get it straight away (remembered when they pick a layout)
-  const tab = sp.tab ?? ((await cookies()).get("folio-checkin-tab")?.value === "sheet" ? "sheet" : team === "GD" ? "gd" : "daily");
+  // an unknown tab (an old link, or a format that no longer exists) opens the normal one
+  const saved = (await cookies()).get("folio-checkin-tab")?.value;
+  const tab = sp.tab ? (["daily", "person", "weekly", "sheet"].includes(sp.tab) ? sp.tab : "daily") : saved === "sheet" ? "sheet" : "daily";
   const showDone = sp.done === "1";
   const sheet = tab === "sheet" ? listTasks({ scope: "all", userId: me.id, kind: "work", team, includeDone: showDone }).sort((a, b) => a.number - b.number) : null;
 
@@ -32,7 +34,6 @@ export default async function CheckinsPage({ searchParams }: { searchParams: Pro
     daily: generateCheckin(team, day, "daily"),
     person: generateCheckin(team, day, "person"),
     weekly: generateCheckin(team, day, "weekly"),
-    gd: generateCheckin(team, day, "gd"),
   };
   const versions = all<ArchiveRow>("SELECT * FROM checkin_archives WHERE team = ? AND day = ? ORDER BY version DESC", team, day);
   const history = archiveDays(team, 120);

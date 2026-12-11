@@ -6,6 +6,7 @@ import { useSession } from "../session";
 import type { TaskWithMeta } from "@/lib/types";
 import { KIND_RANK, compareClients, TEAMS } from "@/lib/workcfg";
 import { dayKey, dayLabel, minutesLabel, relative, shortDate, todayKey } from "@/lib/time";
+import { justDone } from "@/lib/motion";
 import { AgeChip, ClientChip, PriorityChip, StatusChip, TeamChip } from "./chips";
 import { useStatusChange } from "./StatusChange";
 import { BulkBar } from "./BulkBar";
@@ -163,6 +164,7 @@ function DoneBox({ t, editable }: { t: TaskWithMeta; editable: boolean }) {
       className={cx(
         "flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border transition-colors duration-[var(--dur-fast)]",
         kind === "done" ? "border-[var(--success)] on-fill bg-[var(--success)] text-[var(--success-fg)]" : kind === "cancelled" ? "border-line bg-subtle" : "border-control",
+        kind === "done" && justDone(t.id) && "tick-done",
         editable && kind !== "done" && "hover:border-[var(--success)] hover:bg-[color-mix(in_srgb,var(--success)_12%,transparent)]",
       )}
     >
@@ -293,7 +295,7 @@ function TaskBoard({ tasks, hideClient, storageKey }: { tasks: TaskWithMeta[]; h
                   <TaskLink key={t.id} id={t.id} draggable={editable && !select}
                     onDragStart={(e) => e.dataTransfer.setData("text/task", t.id)}
                     onClick={(e) => { if (select) { e.preventDefault(); if (editable) select.toggle([t.id]); } }}
-                    className={cx("card block shrink-0 rounded-[var(--radius)] p-3 shadow-[var(--shadow-sm)] transition-transform duration-[var(--dur-fast)] hover:-translate-y-px", (on || panel?.current === t.id) && "ring-2 ring-[var(--accent)]")}>
+                    className={cx("card block shrink-0 rounded-[var(--radius)] p-3 shadow-[var(--shadow-sm)] transition-transform duration-[var(--dur-fast)] hover:-translate-y-px", (on || panel?.current === t.id) && "ring-2 ring-[var(--accent)]", status(statusOf(t)).kind === "done" && justDone(t.id) && "card-done")}>
                     <div className="mb-1.5 flex items-center gap-1.5">
                       {select && <Tick on={on} disabled={!editable} />}
                       {!hideClient && t.client_kind !== "personal" && <ClientChip short name={t.client_name} color={t.client_color} code={t.client_code} kind={t.client_kind} />}

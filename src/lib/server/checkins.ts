@@ -2,12 +2,12 @@ import { all, get, now, run } from "../db";
 import { TIMEZONE } from "../config";
 import { addDays, todayKey, weekday } from "../time";
 import {
-  byPersonCheckin, dailyCheckin, gdCheckin, weeklyCheckin,
+  byPersonCheckin, dailyCheckin, weeklyCheckin,
   type CheckinTask, type ClientLite, type ConversionRow, type Team,
 } from "../workcfg";
 import { allClientsLite, checkinBullet, codeOrder, conversionsOn, loadStatuses } from "./workconf";
 
-export type CheckinFormat = "daily" | "person" | "weekly" | "gd";
+export type CheckinFormat = "daily" | "person" | "weekly";
 
 /** All tasks of a team that could appear in a check-in for `day` (open ones + those closed that week). */
 export function checkinTasks(team: Team, day: string): CheckinTask[] {
@@ -49,7 +49,6 @@ export function generateCheckin(team: Team, day: string, format: CheckinFormat):
   const present = new Set(all<{ client_id: string }>(
     "SELECT DISTINCT client_id FROM tasks WHERE deleted_at IS NULL AND team = ? AND kind != 'personal'", team).map((r) => r.client_id));
   if (format === "weekly") return weeklyCheckin({ day, tasks, statuses, since: addDays(day, -7), codeOrder: order, clients, present });
-  if (format === "gd") return gdCheckin({ day, tasks, statuses, codeOrder: order });
   if (format === "person") {
     const names = new Map(all<{ id: string; name: string }>("SELECT id, name FROM users").map((u) => [u.id, u.name]));
     return byPersonCheckin({ day, tasks, statuses, names, codeOrder: order });
@@ -60,9 +59,9 @@ export function generateCheckin(team: Team, day: string, format: CheckinFormat):
   });
 }
 
-/** The text the archive stores for a team/day: the team's main format, plus the weekly section on Mondays. */
+/** The text the archive stores for a team/day: the by-client check-in, plus the weekly section on Mondays. */
 export function archiveText(team: Team, day: string): string {
-  const main = generateCheckin(team, day, team === "GD" ? "gd" : "daily");
+  const main = generateCheckin(team, day, "daily");
   const monday = weekday(day) === 1;
   return monday ? `${main}\n\n— Weekly —\n${generateCheckin(team, day, "weekly")}` : main;
 }

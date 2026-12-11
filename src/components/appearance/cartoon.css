@@ -1,0 +1,116 @@
+/* ============================================================
+   Cartoon style (html[data-style="cartoon"]): ink outlines, hard offset
+   shadows, taped paper, squashy buttons. Colours and shadows come from the
+   palette through --toon-* variables (see CARTOONS in src/lib/appearance.ts).
+   Comic lettering stops at headings and buttons: notes, entries and
+   check-ins keep the person's own body font.
+   ============================================================ */
+html[data-style="cartoon"] {
+  --toon-line: 2.5px;
+  --toon-bounce: cubic-bezier(0.34, 1.7, 0.5, 1);
+  --toon-font: "Fredoka Variable", "Fredoka", ui-rounded, "Segoe UI", sans-serif;
+  --toon-title: "Luckiest Guy", "Fredoka Variable", ui-rounded, "Segoe UI", sans-serif;
+}
+
+html[data-style="cartoon"] {
+  /* printed-paper dots */
+  & body { background-image: radial-gradient(color-mix(in srgb, var(--toon-ink) 13%, transparent) 1.4px, transparent 1.5px); background-size: 22px 22px; }
+  &:not([data-bg="none"]) body { background-image: none; }
+
+  /* ---------- lettering ---------- */
+  & :is(h1, h2, h3, .font-display, .section-title, .btn) { font-family: var(--toon-font); letter-spacing: 0; }
+  & .btn { font-weight: 600; }
+  /* screen names shout; task and note titles are things people read, so they don't */
+  & .screen-title { font-family: var(--toon-title); font-weight: 400; font-size: 30px; letter-spacing: 0.035em; line-height: 1.1; }
+  /* reading text stays reading text, headings inside notes included */
+  & :is(.bn-editor, .entry-card, .entry-view, .kb-read) :is(h1, h2, h3) { font-family: var(--font-body); letter-spacing: -0.01em; }
+  & .folio-serif .bn-editor { font-family: "Fraunces Variable", Georgia, serif; }
+  & .folio-serif .bn-editor :is(h1, h2, h3) { font-family: inherit; }
+
+  /* ---------- paper ---------- */
+  & :is(.panel, .card, .sheet-box) { border: var(--toon-line) solid var(--toon-ink); border-radius: var(--radius-lg); }
+  & .panel { box-shadow: 5px 6px 0 var(--toon-hard); }
+  & .panel:not(.absolute, .fixed, .sticky) { position: relative; }
+  & .panel:not(.task-panel)::before {
+    content: ""; position: absolute; z-index: 2; top: -12px; left: 50%; width: 76px; height: 19px; margin-left: -38px; rotate: -3deg;
+    background: repeating-linear-gradient(115deg, rgb(255 255 255 / 0.2) 0 5px, transparent 5px 10px), var(--toon-tape);
+    pointer-events: none;
+  }
+  /* let the tape hang over the edge; the rows take over rounding the corners */
+  & .panel.overflow-hidden { overflow: visible; }
+  & .panel.overflow-hidden > :first-child { border-top-left-radius: calc(var(--radius-lg) - 3px); border-top-right-radius: calc(var(--radius-lg) - 3px); }
+  & .panel.overflow-hidden > :last-child { border-bottom-left-radius: calc(var(--radius-lg) - 3px); border-bottom-right-radius: calc(var(--radius-lg) - 3px); }
+  & .card { border-radius: var(--radius); box-shadow: 3px 4px 0 var(--toon-hard); }
+  & .entry-card.border { border-width: 2px; border-color: var(--border-strong); }
+  & .empty { border: 2px dashed var(--toon-ink); }
+  & .sidebar { border-right: var(--toon-line) solid var(--toon-ink); }
+  & .mobile-bar { border-top: var(--toon-line) solid var(--toon-ink); }
+  & .task-panel { border-left: var(--toon-line) solid var(--toon-ink); }
+  & .sidebar .sidebar-item[data-active] { background: var(--accent-fill); color: var(--accent-fg); border-radius: 10px; box-shadow: 0 0 0 2px var(--toon-ink); }
+  & .sidebar .sidebar-item[data-active] :is(.sidebar-icon, svg.lucide) { color: inherit; }
+
+  /* board: columns are trays, cards are slightly crooked notes */
+  & .task-board > .flex-col { border: 2px solid var(--border-strong); }
+  & .task-board .card:nth-child(odd) { rotate: -0.7deg; }
+  & .task-board .card:nth-child(even) { rotate: 0.6deg; }
+  & .task-board .card { transition: translate 0.18s var(--toon-bounce), rotate 0.18s var(--toon-bounce), box-shadow 0.18s var(--toon-bounce); }
+  & .task-board .card:hover { translate: -2px -3px; rotate: 0deg; box-shadow: 5px 7px 0 var(--toon-hard); }
+
+  /* knowledge base */
+  & :is(.kb-card, .kb-book, .kb-topic:not(.kb-topic-new)) { border: 2px solid var(--toon-ink); box-shadow: 3px 4px 0 var(--toon-hard); }
+  & :is(.kb-new, .kb-topic-new) { border: 2px dashed var(--toon-ink); }
+  & .kb-list.panel { overflow: visible; }
+  & .kb-row:first-child { border-radius: calc(var(--radius-lg) - 3px) calc(var(--radius-lg) - 3px) 0 0; }
+  & .kb-row:last-child { border-radius: 0 0 calc(var(--radius-lg) - 3px) calc(var(--radius-lg) - 3px); }
+  & :is(.kb-card, .kb-book) { transition: translate 0.18s var(--toon-bounce), rotate 0.18s var(--toon-bounce); }
+  & :is(.kb-card, .kb-book):hover { translate: -2px -2px; rotate: -0.5deg; }
+
+  /* ---------- buttons ---------- */
+  & .btn:is(.btn-primary, .btn-outline, .border) {
+    border: 2px solid var(--toon-ink); border-radius: 11px; box-shadow: 2px 3px 0 var(--toon-hard);
+    transition: translate 0.14s var(--toon-bounce), rotate 0.14s var(--toon-bounce), scale 0.14s var(--toon-bounce), box-shadow 0.14s var(--toon-bounce), background 80ms;
+  }
+  & .btn:is(.btn-outline, .border):not(.btn-primary) { background: var(--bg-card); }
+  & .btn:is(.btn-outline, .border):not(.btn-primary, :disabled):hover { background: var(--bg-subtle); }
+  & .btn:is(.btn-primary, .btn-outline, .border):not(:disabled):hover { translate: -1px -2px; rotate: -1deg; box-shadow: 4px 5px 0 var(--toon-hard); }
+  & .btn:is(.btn-primary, .btn-outline, .border):not(:disabled):active { translate: 2px 3px; rotate: 0deg; scale: 1.02 0.95; box-shadow: 0 0 0 var(--toon-hard); }
+  & .icon-btn:active { scale: 0.88; }
+
+  /* ---------- small parts ---------- */
+  & .input { border: 2px solid var(--control); border-radius: 10px; }
+  & .input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+  & :is(.seg, .ap-seg) { border: 2px solid var(--toon-ink); border-radius: 12px; background: var(--bg-card); }
+  & .seg > [data-on="true"], & .ap-seg button[aria-pressed="true"] { background: var(--accent-fill); color: var(--accent-fg); border-radius: 8px; box-shadow: none; font-weight: 600; }
+  & .seg > [data-on="true"] svg, & .ap-seg button[aria-pressed="true"] svg { color: inherit; }
+  & .chip { border-radius: 999px; padding-inline: 8px; }
+  & :is(.status-chip, .priority-chip) { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, currentColor 55%, transparent); }
+  & .menu { border-radius: 13px; padding: 6px; }
+  & .menu-item { border-radius: 8px; }
+  & .modal { border-radius: 20px; }
+  & .undo-bar { border: var(--toon-line) solid var(--toon-ink); box-shadow: 4px 5px 0 var(--toon-hard); }
+  & .toast { border: 2px solid var(--toon-ink); border-radius: 12px; box-shadow: 3px 4px 0 var(--toon-hard); }
+}
+@media (max-width: 767px) {
+  html[data-style="cartoon"] .panel { box-shadow: 3px 4px 0 var(--toon-hard); }
+  html[data-style="cartoon"] .panel::before { top: -14px; width: 60px; margin-left: -30px; height: 17px; }
+  html[data-style="cartoon"] .screen-title { font-size: 25px; }
+}
+/* tilting, bouncing and squashing are movement too */
+html[data-style="cartoon"][data-motion="off"] :is(.btn, .icon-btn, .task-board .card, .kb-card, .kb-book):is(:hover, :active) { translate: none; scale: none; }
+html[data-style="cartoon"][data-motion="off"] :is(.btn, .kb-card, .kb-book):hover { rotate: none; }
+@media (prefers-reduced-motion: reduce) {
+  html[data-style="cartoon"] :is(.btn, .icon-btn, .task-board .card, .kb-card, .kb-book):is(:hover, :active) { translate: none !important; scale: none !important; }
+  html[data-style="cartoon"] :is(.btn, .kb-card, .kb-book):hover { rotate: none !important; }
+}
+@media print { html[data-style="cartoon"] body { background-image: none; } }
+
+/* the person's own pictures */
+.toon-pics { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.toon-pics[data-mode="behind"] { z-index: -1; opacity: 0.28; }
+.toon-pics[data-mode="front"] { z-index: 40; opacity: 0.55; }
+
+/* settings: palette tiles */
+.toon-tile { position: relative; padding: 12px; border: 2.5px solid var(--t-ink); border-radius: 16px; box-shadow: 4px 5px 0 var(--t-hard); background: var(--t-bg); color: var(--t-fg); text-align: left; }
+.toon-tile::before { content: ""; position: absolute; top: -8px; left: 50%; width: 54px; height: 14px; margin-left: -27px; rotate: -4deg; background: var(--t-tape); opacity: 0.85; }
+.toon-tile[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: 5px; }
+.toon-tile:focus-visible { outline: 2px solid var(--fg); outline-offset: 5px; }

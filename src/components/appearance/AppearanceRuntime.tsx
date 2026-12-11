@@ -4,7 +4,9 @@
 // CSS override while the settings page previews changes, and renders the background.
 import { useEffect, useMemo, useState } from "react";
 import { prefsToCss, prefsToDataAttrs, type Mode, type Prefs } from "@/lib/appearance";
+import { blend } from "@/lib/motion";
 import { Background } from "./Background";
+import { CartoonPictures } from "./CartoonPictures";
 import { seedAppearance, useLiveAppearance } from "./store";
 
 export const resolveDark = (mode: Mode) =>
@@ -17,15 +19,20 @@ export function applyModeToDocument(mode: Mode) {
   html.dataset.mode = mode;
   const dark = resolveDark(mode);
   if (html.classList.contains("dark") !== dark) {
-    html.classList.toggle("dark", dark);
-    window.dispatchEvent(new Event("folio-theme"));
+    blend(() => {
+      html.classList.toggle("dark", dark);
+      window.dispatchEvent(new Event("folio-theme"));
+    });
   }
 }
 
 export function AppearanceRuntime({ prefs: serverPrefs, officeCss }: { prefs: Prefs; officeCss: string }) {
   const live = useLiveAppearance();
   useEffect(() => { seedAppearance(serverPrefs, officeCss); }, [serverPrefs, officeCss]);
+  // the app is running: lift the opening screen
+  useEffect(() => { document.documentElement.dataset.booted = ""; }, []);
   const prefs = live?.prefs ?? serverPrefs;
+  const pictures = prefs.style === "cartoon" && prefs.pictures.mode !== "off" ? prefs.pictures[prefs.cartoon] : [];
   const mode = prefs.theme.mode;
 
   // light / dark / system — follow the OS live when on "system"
@@ -65,6 +72,7 @@ export function AppearanceRuntime({ prefs: serverPrefs, officeCss }: { prefs: Pr
     <>
       <style id="folio-appearance-live" dangerouslySetInnerHTML={{ __html: liveCss }} />
       <Background bg={prefs.background} dark={dark} />
+      {pictures.length > 0 && <CartoonPictures urls={pictures} mode={prefs.pictures.mode} motion={prefs.motion} />}
     </>
   );
 }

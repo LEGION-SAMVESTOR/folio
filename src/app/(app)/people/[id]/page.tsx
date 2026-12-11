@@ -29,7 +29,7 @@ export default async function Person({ params }: { params: Promise<{ id: string 
       <div className="mb-8 flex items-center gap-4">
         <Avatar user={u} size={56} />
         <div>
-          <h1 className="text-[26px] font-bold leading-tight">{u.name}{u.id === me.id && <span className="ml-2 text-base font-normal text-faint">(you)</span>}</h1>
+          <h1 className="screen-title text-[26px] font-bold leading-tight">{u.name}{u.id === me.id && <span className="ml-2 text-base font-normal text-faint">(you)</span>}</h1>
           <div className="text-sm text-muted">{u.is_admin ? "Admin · " : ""}{tasks.filter((t) => t.status !== "done").length} open tasks · {timeTrackingOn() ? <>{monthMinutes ? minutesLabel(monthMinutes) : "0m"} logged this month · </> : null}<Link className="underline" href={`/day?person=${u.id}`}>See their day</Link></div>
         </div>
       </div>

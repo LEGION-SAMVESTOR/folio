@@ -6,6 +6,7 @@ import { pendingCount } from "@/lib/server/accounts";
 import { TIMEZONE } from "@/lib/config";
 import { SessionProvider } from "@/components/session";
 import { Sidebar } from "@/components/shell/Sidebar";
+import { PageStage } from "@/components/shell/PageStage";
 import { QuickFind } from "@/components/shell/QuickFind";
 import { StatusChangeProvider } from "@/components/worklog/StatusChange";
 import { TaskPanel, TaskPanelProvider } from "@/components/worklog/TaskPanel";
@@ -43,7 +44,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           workspace={getSetting("workspace_name", "Folio")}
           sections={prefs.sidebar.sections}
         />
-        <main className="app-main relative min-w-0 flex-1 overflow-y-auto">{children}</main>
+        <main className="app-main relative min-w-0 flex-1 overflow-y-auto"><PageStage>{children}</PageStage></main>
         <TaskPanel />
       </div>
       <MobileBar unread={unreadCount(me.id)} />

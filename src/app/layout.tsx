@@ -6,6 +6,8 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/manrope";
 import "@fontsource-variable/source-serif-4";
 import "@fontsource-variable/lora";
+import "@fontsource-variable/fredoka";
+import "@fontsource/luckiest-guy";
 import "@fontsource/ibm-plex-sans/400.css";
 import "@fontsource/ibm-plex-sans/500.css";
 import "@fontsource/ibm-plex-sans/600.css";
@@ -13,11 +15,15 @@ import "@fontsource/ibm-plex-sans/700.css";
 import "@fontsource/atkinson-hyperlegible/400.css";
 import "@fontsource/atkinson-hyperlegible/700.css";
 import "@/components/appearance/appearance.css";
+import "@/components/appearance/cartoon.css";
+import "@/components/appearance/motion.css";
+import "@/components/appearance/boot.css";
 import type { Metadata, Viewport } from "next";
 import { ToastProvider } from "@/components/ui";
 import { getMe } from "@/lib/server/session";
 import { getPrefs, officeCss } from "@/lib/server/appearance";
 import { cleanCss, prefsToCss, prefsToDataAttrs, resolvePalette } from "@/lib/appearance";
+import { BootScreen } from "@/components/appearance/BootScreen";
 import { AppearanceRuntime } from "@/components/appearance/AppearanceRuntime";
 
 export const metadata: Metadata = {
@@ -57,6 +63,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script dangerouslySetInnerHTML={{ __html: bootScript }} />
       </head>
       <body>
+        <BootScreen prefs={prefs} />
         <AppearanceRuntime prefs={prefs} officeCss={office} />
         <ToastProvider>{children}</ToastProvider>
       </body>

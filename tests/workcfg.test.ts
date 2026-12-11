@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  DEFAULT_STATUSES, byPersonCheckin, compareClients, dailyCheckin, doneDateFor, gdCheckin, mergeStatuses, statusesFor, weeklyCheckin,
+  DEFAULT_STATUSES, byPersonCheckin, compareClients, dailyCheckin, doneDateFor, mergeStatuses, statusesFor, weeklyCheckin,
   type CheckinTask, type ClientLite,
 } from "../src/lib/workcfg";
 import { buildClientSummaries, summaryMessage, type SumEntry } from "../src/lib/summary";
@@ -111,11 +111,9 @@ describe("check-in text", () => {
       "Additional tasks",
     ].join("\n"));
   });
-  it("by person and GD formats", () => {
+  it("by person format", () => {
     const p = byPersonCheckin({ day, statuses: S, names: new Map([["u1", "Anil"]]), tasks: [T({ title: "Banner", client: KN, assignees: ["u1"] })] });
     expect(p).toBe("Anil:\n>Banner - KN");
-    const g = gdCheckin({ day, statuses: S, tasks: [T({ title: "Lookbook", client: KN, images: 32 })] });
-    expect(g).toContain("♦ KN Co : 32 images (Lookbook) — In Progress");
   });
 });
 

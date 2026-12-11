@@ -133,7 +133,7 @@ export function Modal({ open, onClose, children, width = 560, title }: { open: b
   if (!open || typeof document === "undefined") return null;
   return createPortal(
     <div className="modal-back fixed inset-0 z-[900] flex items-start justify-center bg-black/40 px-4 pt-[12vh] max-md:px-2 max-md:pt-3">
-      <div ref={ref} className="max-h-[80vh] w-full overflow-auto max-md:max-h-[calc(100dvh-24px)] rounded-xl bg-elevated shadow-2xl" style={{ maxWidth: width, boxShadow: "var(--shadow)" }}>
+      <div ref={ref} className="modal max-h-[80vh] w-full overflow-auto max-md:max-h-[calc(100dvh-24px)] rounded-xl bg-elevated shadow-2xl" style={{ maxWidth: width, boxShadow: "var(--shadow)" }}>
         {title && (
           <div className="flex items-center justify-between border-b border-line px-5 py-3">
             <div className="font-semibold">{title}</div>
@@ -164,7 +164,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div className="no-print pointer-events-none fixed bottom-[calc(var(--mobile-bar,0px)+16px)] left-1/2 z-[2000] flex -translate-x-1/2 flex-col items-center gap-2">
         {toasts.map((t) => (
-          <div key={t.id} className={cx("pointer-events-auto rounded-lg px-4 py-2 text-sm shadow-lg", t.kind === "error" ? "bg-danger text-[var(--danger-fg)]" : "bg-fg text-bg")}>
+          <div key={t.id} className={cx("toast pointer-events-auto rounded-lg px-4 py-2 text-sm shadow-lg", t.kind === "error" ? "bg-danger text-[var(--danger-fg)]" : "bg-fg text-bg")}>
             {t.text}
           </div>
         ))}

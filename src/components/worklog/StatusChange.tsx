@@ -6,6 +6,7 @@ import { CalendarClock } from "lucide-react";
 import { Modal, useAction } from "../ui";
 import { useSession } from "../session";
 import { bulkUpdate, updateTask } from "@/app/actions/work";
+import { markDone, unmarkDone } from "@/lib/motion";
 import { addDays, todayKey } from "@/lib/time";
 
 type T = { id: string; title?: string; due_date: string | null };
@@ -23,9 +24,10 @@ export function StatusChangeProvider({ children }: { children: ReactNode }) {
   const askFor = useCallback<Ask>((ids, title, label) => { setDate(addDays(todayKey(tz), 1)); setAsk({ ids, title, label }); }, [tz]);
 
   const change = useCallback<Ctx>(async (t, to) => {
-    const ok = await run(() => updateTask(t.id, { status: to }));
-    if (!ok) return false;
     const def = status(to);
+    if (def.kind === "done") markDone(t.id); else unmarkDone(t.id);
+    const ok = await run(() => updateTask(t.id, { status: to }));
+    if (!ok) { unmarkDone(t.id); return false; }
     if (def.asksDeadline && !t.due_date) askFor([t.id], t.title, def.label);
     return true;
   }, [run, status, askFor]);

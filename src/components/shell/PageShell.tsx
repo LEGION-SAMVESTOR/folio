@@ -5,7 +5,7 @@ export function PageShell({ title, icon, actions, children, subtitle, narrow }: 
   return (
     <div className="page-shell">
       <div className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-2">
-        <h1 className="mr-auto flex min-w-0 items-center gap-2.5 text-[26px] font-bold leading-[1.25]">{icon && <span className="text-muted [&_svg]:size-[22px]">{icon}</span>}{title}</h1>
+        <h1 className="page-title screen-title mr-auto flex min-w-0 items-center gap-2.5 text-[26px] font-bold leading-[1.25]">{icon && <span className="text-muted [&_svg]:size-[22px]">{icon}</span>}{title}</h1>
         {actions && <div className="no-print flex min-w-0 flex-wrap items-center gap-2">{actions}</div>}
         {subtitle && <div className="-mt-1 w-full text-muted max-md:order-3">{subtitle}</div>}
       </div>

@@ -237,7 +237,7 @@ function addDaysKey(day: string, n: number) {
   return d.toISOString().slice(0, 10);
 }
 
-/** "Name:\n>task - CODE" per person (CRO / GD allocation style). */
+/** "Name:\n>task - CODE" per person (CRO allocation style). */
 export function byPersonCheckin(opts: { tasks: CheckinTask[]; statuses: StatusDef[]; day: string; names: Map<string, string>; codeOrder?: string[] }): string {
   const rows = opts.tasks.filter((t) => inDaily(t, opts.statuses, opts.day)).sort(byOrder(opts.codeOrder));
   const people = new Map<string, CheckinTask[]>();
@@ -246,18 +246,6 @@ export function byPersonCheckin(opts: { tasks: CheckinTask[]; statuses: StatusDe
   for (const [id, list] of [...people].sort((a, b) => (opts.names.get(a[0]) ?? a[0]).localeCompare(opts.names.get(b[0]) ?? b[0]))) {
     if (out.length) out.push("");
     out.push(`${opts.names.get(id) ?? "Unassigned"}:`, ...list.map((t) => `>${t.title.trim()} - ${clientLabel(t.client)}`));
-  }
-  return out.join("\n");
-}
-
-/** GD: "♦ Client : N images (task) — status" */
-export function gdCheckin(opts: { day: string; tasks: CheckinTask[]; statuses: StatusDef[]; codeOrder?: string[] }): string {
-  const rows = opts.tasks.filter((t) => inDaily(t, opts.statuses, opts.day)).sort(byOrder(opts.codeOrder));
-  const out = [`GD check-in ${dmy(opts.day)}`];
-  for (const t of rows) {
-    const imgs = t.images != null ? `${t.images} image${t.images === 1 ? "" : "s"} ` : "";
-    const extra = t.pending.trim() && !/^\d+$/.test(t.pending.trim()) ? ` · ${t.pending.trim()}` : "";
-    out.push(`♦ ${t.client.name} : ${imgs}(${t.title.trim()}) — ${statusDef(opts.statuses, t.status).label}${extra}`);
   }
   return out.join("\n");
 }

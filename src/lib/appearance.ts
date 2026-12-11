@@ -82,6 +82,40 @@ export const PRESETS: Preset[] = [
 export const presetById = (id: string, scheme: Scheme): Preset =>
   PRESETS.find((p) => p.id === id && p.scheme === scheme) ?? PRESETS.find((p) => p.id === (scheme === "dark" ? "midnight" : "paper"))!;
 
+/* ------------------------------------------------------------------ cartoon */
+
+export const STYLES = ["standard", "cartoon"] as const;
+export type Style = (typeof STYLES)[number];
+export const MOTIONS = ["off", "subtle", "playful"] as const;
+export type Motion = (typeof MOTIONS)[number];
+export const PICTURE_MODES = ["front", "behind", "off"] as const;
+export type PictureMode = (typeof PICTURE_MODES)[number];
+export const CARTOON_IDS = ["classic", "sunshine", "crayon", "gadget"] as const;
+export type CartoonId = (typeof CARTOON_IDS)[number];
+/** How many pictures of their own a person can add to each cartoon palette. */
+export const PICTURE_LIMIT = 4;
+
+/** A cartoon palette also decides the ink its outlines are drawn with, its hard shadows and its tape. */
+export type ToonPalette = Palette & { ink: string; hard: string; tape: string };
+export const CARTOONS: { id: CartoonId; name: string; blurb: string; light: ToonPalette; dark: ToonPalette }[] = [
+  { id: "classic", name: "Classic", blurb: "Newsprint and tomato ink",
+    light: { bg: "#fbf0d9", sidebar: "#f5e5c3", subtle: "#f6e8cb", elevated: "#fffdf6", card: "#fffdf6", fg: "#1a1512", accent: "#e2452c", danger: "#c62828", success: "#23894a", warning: "#b27a00", ink: "#1a1512", hard: "#1a1512", tape: "#f3c969" },
+    dark: { bg: "#1f1c27", sidebar: "#191620", subtle: "#292533", elevated: "#322d3f", card: "#2b2736", fg: "#f9f1e2", accent: "#ff7a52", danger: "#ff6b62", success: "#5fd08a", warning: "#f2c14e", ink: "#b9ab96", hard: "#08070b", tape: "#6a5f86" } },
+  { id: "sunshine", name: "Sunshine", blurb: "Bright yellow, poster red",
+    light: { bg: "#fff1b8", sidebar: "#ffe38a", subtle: "#ffe9a0", elevated: "#fffbea", card: "#fffbea", fg: "#2b1508", accent: "#d7262b", danger: "#b3161b", success: "#23793c", warning: "#9a6200", ink: "#2b1508", hard: "#2b1508", tape: "#ff8f6b" },
+    dark: { bg: "#2c1512", sidebar: "#230f0d", subtle: "#381d18", elevated: "#46251e", card: "#3c201a", fg: "#fff2cc", accent: "#ffcf33", danger: "#ff7d6e", success: "#7ad67f", warning: "#ffcf33", ink: "#e0a83a", hard: "#100504", tape: "#a5322a" } },
+  { id: "crayon", name: "Crayon", blurb: "Soft wax pastels",
+    light: { bg: "#f4f0ff", sidebar: "#e6f4ee", subtle: "#ece6fb", elevated: "#fffefc", card: "#fffefc", fg: "#352c4a", accent: "#d95b8b", danger: "#c23b5a", success: "#2f8a68", warning: "#a56f1f", ink: "#5a4f78", hard: "#b9addb", tape: "#ffd3a8" },
+    dark: { bg: "#262238", sidebar: "#1f2a33", subtle: "#302b46", elevated: "#3a3453", card: "#322d4a", fg: "#f3eeff", accent: "#ffb0cf", danger: "#ff92a5", success: "#92dcb9", warning: "#f7d08a", ink: "#a99cd2", hard: "#14111f", tape: "#5c7a8c" } },
+  { id: "gadget", name: "Gadget", blurb: "Black kit, neon green glow",
+    light: { bg: "#f0f7ea", sidebar: "#dff1d2", subtle: "#e5f2db", elevated: "#fcfff9", card: "#fcfff9", fg: "#0d130b", accent: "#54e01d", danger: "#c2262c", success: "#23823a", warning: "#8f6a00", ink: "#0d130b", hard: "#0d130b", tape: "#54e01d" },
+    dark: { bg: "#0a0e0a", sidebar: "#060906", subtle: "#121812", elevated: "#1b231a", card: "#151b14", fg: "#ecffe4", accent: "#6dff3a", danger: "#ff6f6f", success: "#7dff8a", warning: "#e6f25a", ink: "#4fae33", hard: "#1c4a12", tape: "#2c6b1c" } },
+];
+export const cartoonById = (id: string) => CARTOONS.find((c) => c.id === id) ?? CARTOONS[0];
+/** Comic lettering: headings and buttons only, everything people read stays in their own body font. */
+export const TOON_FONT = `"Fredoka Variable", "Fredoka", ui-rounded, "Segoe UI", sans-serif`;
+export const TOON_TITLE = `"Luckiest Guy", "Fredoka Variable", ui-rounded, "Segoe UI", sans-serif`;
+
 /* ------------------------------------------------------------------ prefs */
 
 export type Mode = "light" | "dark" | "system";
@@ -112,6 +146,11 @@ export type Prefs = {
   icons: { style: IconStyle; stroke: number; size: number; color: string; sidebar: SidebarDisplay; status: StatusMarker; client: ClientIcon };
   background: { kind: BackgroundKind; image: string; blur: number; dim: number; intensity: number; glass: boolean; glassBlur: number; glassOpacity: number; stars: StarCfg };
   customCss: string;
+  style: Style;
+  cartoon: CartoonId;
+  /** The person's own pictures, kept separately for each cartoon palette. */
+  pictures: { mode: PictureMode } & Record<CartoonId, string[]>;
+  motion: Motion;
 };
 
 export const DEFAULT_STARS: StarCfg = { density: 60, twinkle: 100, drift: 100, bright: 100, shoot: 2, shootFreq: 13, sizes: true, planets: false, cluster: true, click: true, moon: true, constellations: false };
@@ -128,12 +167,16 @@ export const DEFAULT_PREFS: Prefs = {
   icons: { style: "outline", stroke: 2, size: 100, color: "", sidebar: "both", status: "auto", client: "auto" },
   background: { kind: "none", image: "", blur: 0, dim: 30, intensity: 100, glass: false, glassBlur: 14, glassOpacity: 70, stars: DEFAULT_STARS },
   customCss: "",
+  style: "standard",
+  cartoon: "classic",
+  pictures: { mode: "behind", classic: [], sunshine: [], crayon: [], gadget: [] },
+  motion: "subtle",
 };
 
 export const CSS_LIMIT = 50_000;
 
-/** Prefs keys that belong to a person's workflow rather than to a look; kept when applying a theme. */
-export const WORKFLOW_KEYS = ["sidebar", "landing", "taskView"] as const;
+/** Prefs keys that belong to the person rather than to a look; kept when applying a theme. */
+export const WORKFLOW_KEYS = ["sidebar", "landing", "taskView", "motion", "pictures"] as const;
 
 /* ------------------------------------------------------------------ validation */
 
@@ -190,6 +233,8 @@ export function sanitizePrefs(input: unknown): Prefs {
   const ic = isObj(p.icons) ? p.icons : {};
   const b = isObj(p.background) ? p.background : {};
   const s = isObj(b.stars) ? b.stars : {};
+  const pics = isObj(p.pictures) ? p.pictures : {};
+  const picList = (id: CartoonId) => (Array.isArray(pics[id]) ? [...new Set((pics[id] as unknown[]).map(cleanImageUrl).filter(Boolean))].slice(0, PICTURE_LIMIT) : []);
   const sections = Array.isArray(p.sidebar?.sections)
     ? [...new Set((p.sidebar.sections as unknown[]).filter((x): x is SidebarSection => SECTION_IDS.includes(x as SidebarSection)))]
     : [...D.sidebar.sections];
@@ -259,6 +304,10 @@ export function sanitizePrefs(input: unknown): Prefs {
       },
     },
     customCss: cleanCss(p.customCss),
+    style: oneOf(p.style, STYLES, D.style),
+    cartoon: oneOf(p.cartoon, CARTOON_IDS, D.cartoon),
+    pictures: { mode: oneOf(pics.mode, PICTURE_MODES, D.pictures.mode), classic: picList("classic"), sunshine: picList("sunshine"), crayon: picList("crayon"), gadget: picList("gadget") },
+    motion: oneOf(p.motion, MOTIONS, D.motion),
   };
 }
 
@@ -364,8 +413,9 @@ export function readableTones(p: Palette, scheme: Scheme, surfaces: string[]) {
   };
 }
 
-/** The resolved palette for a scheme: preset + personal overrides. */
+/** The resolved palette for a scheme: preset + personal overrides. Cartoon palettes are complete sets and take no overrides. */
 export function resolvePalette(prefs: Prefs, scheme: Scheme): Palette {
+  if (prefs.style === "cartoon") return cartoonById(prefs.cartoon)[scheme];
   const base = presetById(scheme === "dark" ? prefs.theme.dark : prefs.theme.light, scheme).palette;
   const o = prefs.colors[scheme];
   return { ...base, ...(o.accent && { accent: o.accent }), ...(o.bg && { bg: o.bg }), ...(o.sidebar && { sidebar: o.sidebar }), ...(o.fg && { fg: o.fg }), ...(o.card && { card: o.card, elevated: o.card }) };
@@ -378,7 +428,8 @@ const RADII = { square: [2, 3, 4], soft: [4, 6, 10], round: [6, 9, 14], extra: [
 
 function schemeVars(prefs: Prefs, scheme: Scheme): string {
   const p = resolvePalette(prefs, scheme);
-  const o = prefs.colors[scheme];
+  const toon = prefs.style === "cartoon" ? cartoonById(prefs.cartoon)[scheme] : null;
+  const o = toon ? {} as ColorOverrides : prefs.colors[scheme];
   const k = p.contrast ?? 1;
   const pct = (n: number) => `${Math.min(100, Math.round(n * k * 10) / 10)}%`;
   const mix = (c: string, n: string) => `color-mix(in srgb, ${c} ${n}, transparent)`;
@@ -425,17 +476,28 @@ function schemeVars(prefs: Prefs, scheme: Scheme): string {
     "--glass-elevated": `color-mix(in srgb, ${p.elevated} ${Math.max(92, prefs.background.glassOpacity)}%, transparent)`,
     "color-scheme": scheme,
   };
+  if (toon) Object.assign(v, {
+    "--toon-ink": toon.ink,
+    "--toon-hard": toon.hard,
+    "--toon-tape": `color-mix(in srgb, ${toon.tape} 78%, transparent)`,
+    "--border": mix(toon.ink, scheme === "dark" ? "30%" : "22%"),
+    "--border-strong": mix(toon.ink, "62%"),
+    "--control": ensureContrast(toon.ink, [p.bg, sidebar, subtle, p.elevated, p.card], 3.1),
+    "--shadow-sm": "3px 3px 0 var(--toon-hard)",
+    "--shadow": "0 0 0 2.5px var(--toon-ink), 6px 7px 0 2px var(--toon-hard)",
+  });
   return Object.entries(v).map(([a, b]) => `${a}: ${b};`).join(" ");
 }
 
 function sharedVars(prefs: Prefs): string {
   const d = DENSITY[prefs.layout.density];
-  const r = RADII[prefs.layout.roundness];
+  const toon = prefs.style === "cartoon";
+  const r = toon ? [9, 13, 18] : RADII[prefs.layout.roundness];
   const ic = prefs.icons;
   const iconColor = ic.color === "accent" ? "var(--accent-icon)" : ic.color === "muted" ? "var(--fg-muted)" : ic.color ? inkOf(ic.color) : "currentColor";
   const v: Record<string, string> = {
     "--font-body": fontStack(prefs.type.body),
-    "--font-display": fontStack(prefs.type.display),
+    "--font-display": toon ? TOON_FONT : fontStack(prefs.type.display),
     "--text-base": `${prefs.type.size}px`,
     "--leading": String(prefs.type.leading),
     "--radius-sm": `${r[0]}px`,
@@ -503,7 +565,10 @@ export function prefsToDataAttrs(input: unknown): Record<string, string> {
     "data-status-marker": p.icons.status,
     "data-client-icon": p.icons.client,
     "data-bg": p.background.kind,
-    "data-glass": p.background.glass ? "on" : "off",
+    // see-through panels and inked paper cards can't both be drawn; the cartoon look wins while it is on
+    "data-glass": p.background.glass && p.style !== "cartoon" ? "on" : "off",
+    "data-style": p.style,
+    "data-motion": p.motion,
   };
 }
 

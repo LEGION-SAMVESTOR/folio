@@ -121,7 +121,7 @@ export function ReviewStrip({ config, people }: { config: ReviewConfig; people: 
   const left = people.filter((p) => !p.confirmedAt);
   const mine = people.find((p) => p.id === me.id);
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[var(--radius-lg)] border border-line bg-card px-4 py-3">
+    <div className="card flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[var(--radius-lg)] border border-line bg-card px-4 py-3">
       <div className="min-w-[200px] flex-1">
         <div className="text-sm font-semibold">{!people.length ? "No one has open tasks to review" : left.length ? `${people.length - left.length} of ${people.length} confirmed` : "Everyone has confirmed"}</div>
         <div className="text-xs text-muted">{left.length ? `Waiting for ${left.map((p) => userMap.get(p.id)?.name).join(", ")}. ` : ""}Review opens at {hm(config.time)}.</div>

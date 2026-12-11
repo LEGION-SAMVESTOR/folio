@@ -12,16 +12,21 @@ import {
 import { DEFAULT_STATUSES } from "@/lib/workcfg";
 import { ENTRY_TYPES, PRIORITIES } from "@/lib/types";
 import { applyTheme, deleteTheme, resetPrefs, savePrefs, saveTheme, setOfficeCss, setOfficeDefault, setThemeShared } from "@/app/actions/appearance";
+import { flushSync } from "react-dom";
+import { blend } from "@/lib/motion";
 import { cx, useAction, useToast } from "@/components/ui";
 import { ColorField, Range, Row, Section, Seg, Toggle } from "./controls";
 import { getLive, markSaved, setLiveOfficeCss, setLivePrefs } from "./store";
 import { applyModeToDocument, resolveDark } from "./AppearanceRuntime";
 import { moonName, moonPhase } from "./Background";
+import { CartoonSection, MotionSection } from "./CartoonSettings";
 
 export type ThemeRow = { id: string; name: string; prefs: Prefs; creator_name: string | null; shared: boolean; mine: boolean; created_at: number };
 
 const NAV = [
   { id: "theme", label: "Theme", icon: <Sun size={14} /> },
+  { id: "style", label: "Style", icon: <Shapes size={14} /> },
+  { id: "motion", label: "Motion", icon: <Sparkles size={14} /> },
   { id: "colours", label: "Colours", icon: <Palette size={14} /> },
   { id: "typography", label: "Typography", icon: <Type size={14} /> },
   { id: "layout", label: "Layout", icon: <LayoutGrid size={14} /> },
@@ -57,15 +62,21 @@ export function AppearanceSettings({ initial, officeDefault, themes, isAdmin, of
   // Save on leave, so nothing is lost if the person navigates away inside the debounce window.
   useEffect(() => () => { if (pending.current) void savePrefs(pending.current).then(() => markSaved()); if (timer.current) clearTimeout(timer.current); }, []);
 
+  // the newest choice; state can trail it for a moment while a theme change fades across
   const current = useRef(prefs);
-  current.current = prefs;
   const update = useCallback((fn: (p: Prefs) => Prefs) => {
     const cur = current.current;
     const next = fn(cur);
     current.current = next;
-    setPrefs(next);
-    setLivePrefs(next);
-    if (next.theme.mode !== cur.theme.mode) applyModeToDocument(next.theme.mode);
+    const apply = () => {
+      const p = current.current;
+      setPrefs(p);
+      setLivePrefs(p);
+      applyModeToDocument(p.theme.mode);
+    };
+    // a whole new look fades across; small adjustments (sliders, colours) follow the hand directly
+    const look = (p: Prefs) => JSON.stringify([p.theme, p.style, p.cartoon]);
+    if (look(next) !== look(cur)) blend(() => flushSync(apply)); else apply();
     pending.current = next;
     setSave("pending");
     if (timer.current) clearTimeout(timer.current);
@@ -73,9 +84,12 @@ export function AppearanceSettings({ initial, officeDefault, themes, isAdmin, of
   }, [flush]);
 
   const replaceAll = (next: Prefs) => {
-    setPrefs(next);
-    setLivePrefs(next);
-    applyModeToDocument(next.theme.mode);
+    current.current = next;
+    blend(() => flushSync(() => {
+      setPrefs(next);
+      setLivePrefs(next);
+      applyModeToDocument(next.theme.mode);
+    }));
     markSaved();
   };
 
@@ -100,6 +114,8 @@ export function AppearanceSettings({ initial, officeDefault, themes, isAdmin, of
         <div className="sticky top-0 z-10 -mx-2 flex items-center justify-end bg-[color-mix(in_srgb,var(--bg)_85%,transparent)] px-2 py-2 backdrop-blur lg:hidden"><SaveBadge state={save} /></div>
 
         <ThemeSection prefs={prefs} update={update} />
+        <CartoonSection prefs={prefs} update={update} />
+        <MotionSection prefs={prefs} update={update} />
         <ColoursSection prefs={prefs} update={update} scheme={editScheme} setScheme={setEditScheme} />
         <TypographySection prefs={prefs} update={update} />
         <LayoutSection prefs={prefs} update={update} />
@@ -130,8 +146,9 @@ export function AppearanceSettings({ initial, officeDefault, themes, isAdmin, of
 /** Below the xl breakpoint there is no room for a side column: the preview floats bottom-right and can be tucked away. */
 function FloatingPreview() {
   const [open, setOpen] = useState(true);
+  useEffect(() => { if (window.innerWidth < 768) setOpen(false); }, []); // it would cover a phone's whole screen
   return (
-    <div className="no-print fixed bottom-4 right-4 z-30 w-[min(300px,calc(100vw-2rem))] xl:hidden">
+    <div className="no-print fixed bottom-[calc(var(--mobile-bar,0px)+16px)] right-4 z-30 w-[min(300px,calc(100vw-2rem))] xl:hidden">
       {open ? (
         <div style={{ borderRadius: "var(--radius-lg)", boxShadow: "0 12px 32px rgba(0,0,0,.18)" }}>
           <Specimen compact onClose={() => setOpen(false)} />
@@ -170,7 +187,8 @@ function ThemeSection({ prefs, update }: SP) {
           { id: "system", label: "System", icon: <Monitor size={14} /> },
         ]} />
       </Row>
-      {(["light", "dark"] as const).map((scheme) => (
+      {prefs.style === "cartoon" ? <Row label="Palettes"><p className="pt-1 text-[13px] text-muted">The Cartoon style is on, so its own palette is showing. Change it under Style below; your usual palettes come back when you switch to Standard.</p></Row>
+      : (["light", "dark"] as const).map((scheme) => (
         <Row key={scheme} label={scheme === "light" ? "Light palette" : "Dark palette"} hint={scheme === "light" ? "Used in light mode." : "Used in dark mode."}>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(136px,1fr))] gap-3">
             {PRESETS.filter((x) => x.scheme === scheme).map((preset) => (
@@ -295,6 +313,7 @@ function ColoursSection({ prefs, update, scheme, setScheme }: SP & { scheme: Sch
   return (
     <Section id="colours" icon={<Palette size={12} />} title="Colours" blurb="Fine-tune the palette, and give statuses, priorities and entry types your own colours. Client colours stay shared with the office."
       aside={<Seg value={scheme} onChange={setScheme} options={[{ id: "light", label: "Light palette", icon: <Sun size={13} /> }, { id: "dark", label: "Dark palette", icon: <Moon size={13} /> }]} />}>
+      {prefs.style === "cartoon" ? <Row label="Accent & surfaces"><p className="pt-1 text-[13px] text-muted">These come from the cartoon palette while that style is on. Your own accent and surface colours are kept for the Standard style.</p></Row> : <>
       <Row label="Accent" hint="Buttons, links, focus rings and selection.">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex gap-1.5">
@@ -332,6 +351,7 @@ function ColoursSection({ prefs, update, scheme, setScheme }: SP & { scheme: Sch
           </div>
         </div>
       </Row>
+      </>}
       <Row label="Statuses" hint="Your personal colours for task statuses.">
         <ColorGrid items={STATUS_IDS.map((id) => ({ id, label: DEFAULT_STATUSES.find((s) => s.id === id)?.label ?? id, fallback: DEFAULT_STATUS_COLORS[id] ?? "#8e8a83" }))}
           values={prefs.status} onChange={(id, v) => setMap("status", id, v)} />
@@ -374,7 +394,7 @@ function TypographySection({ prefs, update }: SP) {
       <Row label="Body font" hint="Text, lists, forms.">
         <FontPicker value={t.body} onPick={(id) => set({ body: id })} sample="The quick brown fox jumps over the lazy dog." kinds={["sans", "serif", "mono"]} />
       </Row>
-      <Row label="Display font" hint="Page titles and section headings.">
+      <Row label="Display font" hint={prefs.style === "cartoon" ? "The Cartoon style uses its own lettering for headings." : "Page titles and section headings."}>
         <FontPicker value={t.display} onPick={(id) => set({ display: id })} sample="Weekly check-in" kinds={["serif", "sans"]} display />
       </Row>
       <Row label="Text size" hint="Base size for body text.">
@@ -417,13 +437,13 @@ function LayoutSection({ prefs, update }: SP) {
           </div>
         </div>
       </Row>
-      <Row label="Roundness">
+      <Row label="Roundness" hint={prefs.style === "cartoon" ? "Set by the Cartoon style while it is on." : undefined}>
         <div className="flex flex-wrap items-center gap-4">
           <Seg value={l.roundness} onChange={(roundness) => set({ roundness })} options={[{ id: "square", label: "Square" }, { id: "soft", label: "Soft" }, { id: "round", label: "Round" }, { id: "extra", label: "Extra round" }]} />
           <span className="h-7 w-12 border-2 border-[var(--fg-faint)]" style={{ borderRadius: "var(--radius)" }} aria-hidden />
         </div>
       </Row>
-      <Row label="Shadows" hint="0 = flat.">
+      <Row label="Shadows" hint={prefs.style === "cartoon" ? "Set by the Cartoon style while it is on." : "0 = flat."}>
         <Range value={l.shadow} min={0} max={2} step={0.1} onChange={(v) => set({ shadow: v })} format={(v) => `${Math.round(v * 100)}%`} reset={1} />
       </Row>
       <Row label="Sidebar width">
@@ -623,7 +643,7 @@ function BackgroundSection({ prefs, update }: SP) {
         </>
       )}
 
-      <Row label="Frosted glass" hint="Make the sidebar, cards and menus translucent so the background shows through.">
+      <Row label="Frosted glass" hint={prefs.style === "cartoon" ? "Not used by the Cartoon style." : "Make the sidebar, cards and menus translucent so the background shows through."}>
         <div className="flex max-w-[460px] flex-col gap-3">
           <Toggle on={b.glass} onChange={(v) => set({ glass: v })} label={b.glass ? "On" : "Off"} />
           {b.glass && (

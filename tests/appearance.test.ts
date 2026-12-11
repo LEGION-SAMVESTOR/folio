@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  CSS_LIMIT, DEFAULT_PREFS, PRESETS, cleanCss, cleanImageUrl, contrastRatio, ensureContrast, mergePrefs, prefsToCss, prefsToDataAttrs, readableOn, resolvePalette, sanitizePrefs,
+  CARTOONS, CSS_LIMIT, DEFAULT_PREFS, PRESETS, cleanCss, cleanImageUrl, contrastRatio, ensureContrast, mergePrefs, prefsToCss, prefsToDataAttrs, readableOn, resolvePalette, sanitizePrefs,
 } from "@/lib/appearance";
 
 /** Pull one declaration out of the first block that matches `selector`. */
@@ -198,5 +198,44 @@ describe("prefsToCss — clamping and validation", () => {
     expect(prefsToDataAttrs({ theme: { mode: "dark" }, icons: { status: "dot" }, background: { kind: "stars", glass: true } })).toMatchObject({
       "data-mode": "dark", "data-status-marker": "dot", "data-bg": "stars", "data-glass": "on",
     });
+  });
+});
+
+describe("cartoon style", () => {
+  for (const c of CARTOONS) for (const scheme of ["light", "dark"] as const) {
+    it(`${c.name} ${scheme} reads everywhere`, () => {
+      const css = prefsToCss({ style: "cartoon", cartoon: c.id }, scheme);
+      const v = (k: string) => decl(css, "html:root", k)!;
+      for (const s of ["--bg", "--bg-sidebar", "--bg-subtle", "--bg-elevated", "--bg-card"]) {
+        expect(contrastRatio(v("--fg"), v(s)), s).toBeGreaterThanOrEqual(7);
+        for (const t of ["--fg-muted", "--fg-faint", "--accent-ink", "--danger", "--success", "--warning"]) expect(contrastRatio(v(t), v(s)), `${t} on ${s}`).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio(v("--control"), v(s)), `control on ${s}`).toBeGreaterThanOrEqual(3);
+        expect(contrastRatio(c[scheme].ink, v(s)), `outline on ${s}`).toBeGreaterThanOrEqual(3);
+      }
+      expect(contrastRatio(v("--accent-fill"), v("--accent-fg"))).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+  it("uses its own palette and lettering, leaving the body font and saved colours alone", () => {
+    const p = { style: "cartoon", cartoon: "gadget", colors: { dark: { accent: "#ff0000", bg: "#123456" } }, type: { body: "lora", display: "lora" } };
+    const css = prefsToCss(p, "dark");
+    expect(decl(css, "html:root", "--bg")).toBe("#0a0e0a");
+    expect(decl(css, "html:root", "--font-display")).toContain("Fredoka");
+    expect(decl(css, "html:root", "--font-body")).toContain("Lora");
+    expect(sanitizePrefs(p).colors.dark.accent).toBe("#ff0000");
+    expect(decl(prefsToCss({ ...p, style: "standard" }, "dark"), "html:root", "--bg")).toBe("#123456");
+  });
+  it("keeps at most four safe pictures per palette", () => {
+    const { pictures } = sanitizePrefs({ pictures: { mode: "front", classic: ["/api/files/a.webp", "/api/files/a.webp", "javascript:x", "/api/files/b.webp", "/api/files/c.webp", "/api/files/d.webp", "/api/files/e.webp"], gadget: "nope" } });
+    expect(pictures.mode).toBe("front");
+    expect(pictures.classic).toEqual(["a", "b", "c", "d"].map((x) => `/api/files/${x}.webp`));
+    expect(pictures.gadget).toEqual([]);
+  });
+});
+
+describe("motion", () => {
+  it("defaults to subtle and rejects anything unknown", () => {
+    expect(sanitizePrefs({}).motion).toBe("subtle");
+    expect(sanitizePrefs({ motion: "wild" }).motion).toBe("subtle");
+    expect(prefsToDataAttrs({ motion: "off" })["data-motion"]).toBe("off");
   });
 });
