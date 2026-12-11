@@ -40,7 +40,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           workspace={getSetting("workspace_name", "Folio")}
           sections={prefs.sidebar.sections}
         />
-        <main className="relative min-w-0 flex-1 overflow-y-auto">{children}</main>
+        <main className="app-main relative min-w-0 flex-1 overflow-y-auto">{children}</main>
         <TaskPanel />
       </div>
       <MobileBar unread={unreadCount(me.id)} />

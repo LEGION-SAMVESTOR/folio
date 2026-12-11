@@ -1,24 +1,19 @@
 "use client";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ArrowRight, Briefcase, Check, FileText, MessageSquare, NotebookPen, Pencil, Plus, Trash2, UserPlus, Zap } from "lucide-react";
 import { TASK_STATUSES, type User } from "@/lib/types";
 import { statusDef } from "@/lib/workcfg";
 import type { ActivityRow } from "@/lib/server/queries";
 
 const statusLabel = (s: unknown) => statusDef(TASK_STATUSES, String(s)).label;
 
-export function activityIcon(action: string): string {
-  if (action.startsWith("entry.")) return "📝";
-  if (action === "task.created") return "➕";
-  if (action === "task.completed") return "✅";
-  if (action.startsWith("task.status")) return "🔁";
-  if (action === "task.assigned") return "👥";
-  if (action === "task.deleted") return "🗑️";
-  if (action.startsWith("task.")) return "✏️";
-  if (action.startsWith("comment.")) return "💬";
-  if (action.startsWith("client.")) return "🏢";
-  if (action.startsWith("page.") || action.startsWith("database.")) return "📄";
-  return "•";
+export function activityIcon(action: string): ReactNode {
+  const I = action.startsWith("entry.") ? NotebookPen : action === "task.created" ? Plus : action === "task.completed" ? Check
+    : action === "task.status" ? ArrowRight : action === "task.assigned" ? UserPlus : action === "task.deleted" || action === "page.trashed" ? Trash2
+    : action.startsWith("task.") ? Pencil : action.startsWith("comment.") ? MessageSquare : action.startsWith("client.") ? Briefcase
+    : action.startsWith("page.") || action.startsWith("database.") ? FileText : Zap;
+  return <I size={14} />;
 }
 
 /** Human sentence for an activity row. `withTarget` adds the task/page name as a link. */

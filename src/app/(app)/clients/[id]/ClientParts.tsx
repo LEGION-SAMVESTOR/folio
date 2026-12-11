@@ -20,15 +20,15 @@ export function ClientHeader({ client, stats, favorite, actions }: { client: Cli
         <span className="flex h-14 w-14 items-center justify-center rounded-xl text-2xl font-bold text-white" style={{ background: client.color }}>{client.name.slice(0, 1).toUpperCase()}</span>
       )}
       <div className="min-w-0 flex-1">
-        <input className="w-full bg-transparent text-[32px] font-bold leading-tight outline-none" value={name} onChange={(e) => setName(e.target.value)}
+        <input className="w-full bg-transparent font-display text-[26px] font-bold leading-tight outline-none" value={name} onChange={(e) => setName(e.target.value)}
           onBlur={() => name.trim() && name !== client.name && run(() => updateClient(client.id, { name }))} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} />
         <div className="mt-1 flex flex-wrap items-center gap-4 text-sm text-muted">
           <select className="input h-7 w-auto py-0" value={client.status} onChange={(e) => run(() => updateClient(client.id, { status: e.target.value }))}>
             {CLIENT_STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
           </select>
-          <span><b className="text-[var(--text)]">{stats.open}</b> open · <b className="text-[var(--text)]">{stats.done}</b> done</span>
-          <span><b className="text-[var(--text)]">{stats.entries}</b> entries</span>
-          {stats.minutes > 0 && <span><b className="text-[var(--text)]">{minutesLabel(stats.minutes)}</b> logged</span>}
+          <span><b className="text-[var(--fg)]">{stats.open}</b> open · <b className="text-[var(--fg)]">{stats.done}</b> done</span>
+          <span><b className="text-[var(--fg)]">{stats.entries}</b> entries</span>
+          {stats.minutes > 0 && <span><b className="text-[var(--fg)]">{minutesLabel(stats.minutes)}</b> logged</span>}
         </div>
       </div>
       <div className="no-print flex items-center gap-2">

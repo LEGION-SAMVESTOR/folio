@@ -26,8 +26,8 @@ export function AdminPanel(p: {
   const [tab, setTab] = useState<(typeof TABS)[number]>("People");
   return (
     <>
-      <nav className="mb-6 flex gap-5 border-b border-line">
-        {TABS.map((t) => <button key={t} onClick={() => setTab(t)} className={cx("border-b-2 px-1 pb-2 text-sm", tab === t ? "border-[var(--text)] font-medium" : "border-transparent text-muted hover:text-[var(--text)]")}>{t}</button>)}
+      <nav className="mb-6 flex gap-5 overflow-x-auto border-b border-line [scrollbar-width:none]">
+        {TABS.map((t) => <button key={t} onClick={() => setTab(t)} className={cx("shrink-0 border-b-2 px-1 pb-2 text-sm", tab === t ? "border-[var(--fg)] font-medium" : "border-transparent text-muted hover:text-[var(--fg)]")}>{t}</button>)}
       </nav>
       <div className="max-w-[900px]">
         {tab === "People" && <People users={p.users} accounts={p.accounts} requests={p.requests} />}

@@ -179,7 +179,7 @@ export function PageView({ page, level, crumbs, childPages, comments, backlinks,
             ref={titleRef} rows={1} readOnly={!canEdit} value={title} placeholder="Untitled"
             onChange={(e) => setTitle(e.target.value.replace(/\n/g, ""))} onBlur={saveTitle}
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); (e.target as HTMLTextAreaElement).blur(); } }}
-            className={cx("w-full resize-none overflow-hidden bg-transparent text-[40px] font-bold leading-tight outline-none placeholder:text-[var(--text-faint)]", font)}
+            className={cx("w-full resize-none overflow-hidden bg-transparent text-[40px] font-bold leading-tight outline-none placeholder:text-[var(--fg-faint)]", font)}
           />
         </div>
 

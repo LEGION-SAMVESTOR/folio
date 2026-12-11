@@ -16,9 +16,9 @@ export default async function AllTasks({ searchParams }: { searchParams: Promise
   const sf = await statusFilter(sp);
   const tasks = listTasks({ scope: "all", userId: me.id, personId: sp.person, clientId: sp.client, team: sp.team, kind: "work", q: sp.q, includeDone: sp.done === "1", ...sf });
   return (
-    <PageShell wide title="All tasks" icon={<Users size={28} />} subtitle="Everyone's tasks. You can open any of them; only the creator and assignees can edit." actions={<NewTaskButton />}>
-      <TaskFilters hideHold={sf.hideHold} />
-      <TaskViews tasks={tasks} storageKey="folio-view-alltasks" defaultGroup="client" defaultView={getPrefs(me.id).taskView} />
+    <PageShell title="All tasks" icon={<Users size={28} />} subtitle="Everyone's work. Only a task's creator and assignees can change it." actions={<NewTaskButton />}>
+      <TaskViews tasks={tasks} storageKey="folio-view-alltasks" defaultGroup="client" defaultView={getPrefs(me.id).taskView}
+        filters={<TaskFilters hideHold={sf.hideHold} />} />
     </PageShell>
   );
 }

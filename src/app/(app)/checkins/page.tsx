@@ -52,8 +52,8 @@ export default async function CheckinsPage({ searchParams }: { searchParams: Pro
     "SELECT * FROM daily_templates ORDER BY active DESC, team, title");
 
   return (
-    <PageShell wide title="Check-ins" icon={<ClipboardCheck size={28} />}
-      subtitle="Generated from the task list. No more copying rows around: change a task, and the check-in follows.">
+    <PageShell title="Check-ins" icon={<ClipboardCheck size={28} />}
+      subtitle="Written for you from the task list. Change a task and the check-in follows.">
       <CheckinsView
         team={team} day={day} today={today} isMonday={weekday(day) === 1}
         tab={tab} sheet={sheet} showDone={showDone}

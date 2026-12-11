@@ -334,7 +334,8 @@ function schemeVars(prefs: Prefs, scheme: Scheme): string {
     "--border": mix(p.fg, pct(scheme === "dark" ? 8 : 10)),
     "--border-strong": mix(p.fg, pct(scheme === "dark" ? 15 : 18)),
     "--accent": p.accent,
-    "--accent-fg": readableOn(p.accent),
+    // saturated reds and blues measure slightly better with black text but read better with white
+    "--accent-fg": contrastRatio(p.accent, "#ffffff") >= 3.6 ? "#ffffff" : readableOn(p.accent),
     "--accent-soft": `color-mix(in srgb, ${p.accent} ${scheme === "dark" ? 18 : 13}%, transparent)`,
     "--danger": p.danger,
     "--success": p.success,
@@ -354,7 +355,7 @@ function sharedVars(prefs: Prefs): string {
   const d = DENSITY[prefs.layout.density];
   const r = RADII[prefs.layout.roundness];
   const ic = prefs.icons;
-  const iconColor = ic.color === "accent" ? "var(--accent)" : ic.color === "muted" ? "var(--fg-muted)" : ic.color || "currentColor";
+  const iconColor = ic.color === "accent" ? "color-mix(in oklab, var(--accent) 72%, var(--fg))" : ic.color === "muted" ? "var(--fg-muted)" : ic.color || "currentColor";
   const v: Record<string, string> = {
     "--font-body": fontStack(prefs.type.body),
     "--font-display": fontStack(prefs.type.display),
@@ -390,7 +391,7 @@ function iconRules(prefs: Prefs): string {
   const out: string[] = [];
   if (ic.stroke !== 2) out.push(`svg.lucide { stroke-width: var(--icon-stroke); }`);
   if (ic.size !== 100) out.push(`svg.lucide { zoom: var(--icon-scale); }`);
-  if (ic.color) out.push(`svg.lucide { color: var(--icon-color); } .btn-primary svg.lucide { color: inherit; }`);
+  if (ic.color) out.push(`svg.lucide { color: var(--icon-color); } .btn-primary svg.lucide, .tick svg.lucide { color: inherit; }`);
   return out.join("\n");
 }
 

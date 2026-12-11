@@ -64,7 +64,7 @@ function Keys({ combos }: { combos: string[][] }) {
 
 export default function Shortcuts() {
   return (
-    <PageShell title="Keyboard shortcuts" icon={<Keyboard size={28} />} subtitle="On a Mac, use ⌘ where it says Ctrl. Press ? anywhere (outside a text box) to come back here.">
+    <PageShell narrow title="Keyboard shortcuts" icon={<Keyboard size={28} />} subtitle="On a Mac, use ⌘ where it says Ctrl. Press ? anywhere (outside a text box) to come back here.">
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
         {GROUPS.map((g) => (
           <section key={g.title}>

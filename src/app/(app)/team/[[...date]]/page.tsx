@@ -38,6 +38,7 @@ export default async function TeamDay({ params, searchParams }: { params: Promis
   const query = qs ? `?${qs}` : "";
   const exportHref = `/api/export/entries?from=${day}${sp.client ? `&client=${sp.client}` : ""}${sp.person ? `&person=${sp.person}` : ""}`;
 
+  const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
   const groups: { key: string; head: React.ReactNode; entries: typeof entries; other: typeof activity }[] = [];
   if (by === "person") {
     const ids = [...new Set([...entries.map((e) => e.author_id), ...activity.map((a) => a.user_id)])];
@@ -47,32 +48,29 @@ export default async function TeamDay({ params, searchParams }: { params: Promis
       const m = es.reduce((s, e) => s + (e.minutes ?? 0), 0);
       groups.push({
         key: id,
-        head: <><Avatar user={u} size={24} /><Link href={`/day/${day}?person=${id}`} className="hover:underline">{u?.name ?? "Unknown"}</Link><span className="text-xs font-normal text-faint">{es.length} entries{tt && m ? ` · ${minutesLabel(m)}` : ""}</span></>,
+        head: <><Avatar user={u} size={24} /><Link href={`/day/${day}?person=${id}`} className="hover:underline">{u?.name ?? "Unknown"}</Link><span className="text-xs font-normal text-faint">{count(es.length, "entry", "entries")}{tt && m ? ` · ${minutesLabel(m)}` : ""}</span></>,
         entries: es,
         other: activity.filter((a) => a.user_id === id && a.action !== "entry.created"),
       });
     }
   }
 
+  const summary = entries.length ? `${count(entries.length, "entry", "entries")} by ${count(new Set(entries.map((e) => e.author_id)).size, "person", "people")} for ${count(new Set(entries.map((e) => e.client_id)).size, "client")}${tt && minutes ? ` · ${minutesLabel(minutes)}` : ""}` : "";
+
   return (
-    <PageShell wide title="Team day" icon={<Users size={28} />} subtitle={longDay(day)}
+    <PageShell title="Team day" icon={<Users size={28} />} subtitle={longDay(day)}
       actions={<><DateNav day={day} base="/team" query={query} /><ExportButtons href={exportHref} /></>}>
       <TeamFilters by={by} client={sp.client ?? ""} person={sp.person ?? ""} team={sp.team ?? ""} clients={clients.map((c) => ({ id: c.id, name: c.code ? `${c.code} · ${c.name}` : c.name }))} />
-      <div className="mb-6 mt-4 flex flex-wrap gap-6 text-sm text-muted">
-        <span><b className="text-[var(--text)]">{entries.length}</b> entries</span>
-        {tt && <span><b className="text-[var(--text)]">{minutes ? minutesLabel(minutes) : "0m"}</b> logged</span>}
-        <span><b className="text-[var(--text)]">{new Set(entries.map((e) => e.author_id)).size}</b> people</span>
-        <span><b className="text-[var(--text)]">{new Set(entries.map((e) => e.client_id)).size}</b> clients</span>
-      </div>
-      <div className="grid gap-8 lg:grid-cols-[1fr_280px]">
+      <div className="mt-5 grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0">
+          {by !== "client" && entries.length > 0 && <p className="mb-4 text-sm text-muted">{summary}</p>}
           {by === "client" ? (
-            <ClientSummaryCards dayLabel={dayLabel(day, TIMEZONE)}
+            <ClientSummaryCards lead={summary} dayLabel={dayLabel(day, TIMEZONE)}
               cards={buildClientSummaries(entries, activity, new Map(clients.map((c) => [c.id, { name: c.name, code: c.code, kind: c.kind, color: c.color }])))} />
           ) : by === "time" ? (
             <>
               <EntryTimeline entries={entries} empty="No entries logged on this day." />
-              <h2 className="mb-2 mt-8 text-sm font-semibold text-muted">Other activity</h2>
+              <h2 className="section-title mb-3 mt-8">Other activity</h2>
               <ActivityList items={activity.filter((a) => a.action !== "entry.created")} />
             </>
           ) : groups.length ? groups.map((g) => (
@@ -81,7 +79,7 @@ export default async function TeamDay({ params, searchParams }: { params: Promis
               {g.entries.length > 0 && <EntryTimeline entries={g.entries} showAuthor={by !== "person"} showClient />}
               {g.other.length > 0 && <div className={cx(g.entries.length > 0 && "mt-1")}><ActivityList items={g.other} showUser={by !== "person"} /></div>}
             </section>
-          )) : <div className="py-16 text-center text-sm text-muted">Nothing was logged on this day.</div>}
+          )) : <div className="empty text-sm">Nothing was logged on this day.</div>}
         </div>
         <aside className="no-print">
           <Heatmap month={month} counts={activityHeat(from, to)} minutes={tt ? minutesByDay(from, to) : undefined} selected={day} base="/team" query={query} />

@@ -30,13 +30,13 @@ export default async function ClientPage({ params, searchParams }: {
   const tab = sp.tab === "timeline" ? "timeline" : sp.tab === "about" ? "about" : "tasks";
   const allTasks = listTasks({ scope: "all", userId: me.id, clientId: id, includeDone: true });
   const stats = {
-    open: allTasks.filter((t) => t.status !== "done").length,
+    open: allTasks.filter((t) => t.status !== "done" && t.status !== "cancelled").length,
     done: allTasks.filter((t) => t.status === "done").length,
     minutes: timeTrackingOn() ? allTasks.reduce((s, t) => s + t.minutes, 0) : 0,
     entries: allTasks.reduce((s, t) => s + t.entry_count, 0),
   };
   const tabLink = (t: string, label: string) => (
-    <Link href={`/clients/${id}${t === "tasks" ? "" : `?tab=${t}`}`} className={cx("border-b-2 px-1 pb-2 text-sm", tab === t ? "border-[var(--text)] font-medium" : "border-transparent text-muted hover:text-[var(--text)]")}>{label}</Link>
+    <Link href={`/clients/${id}${t === "tasks" ? "" : `?tab=${t}`}`} className={cx("border-b-2 px-1 pb-2 text-sm", tab === t ? "border-[var(--fg)] font-medium" : "border-transparent text-muted hover:text-[var(--fg)]")}>{label}</Link>
   );
   let body: React.ReactNode;
   if (tab === "tasks") {
@@ -44,10 +44,8 @@ export default async function ClientPage({ params, searchParams }: {
     const tasks = sp.done ? allTasks : allTasks.filter((t) => shownByDefault(t, statuses, today, todayStart));
     body = (
       <>
-        <div className="mb-2 flex justify-end text-sm">
-          <Link className="btn text-muted" href={sp.done ? `/clients/${id}` : `/clients/${id}?done=1`}>{sp.done ? "Hide earlier done & cancelled" : `Show earlier done & cancelled`}</Link>
-        </div>
-        <TaskViews tasks={tasks} storageKey="folio-view-client" defaultView="board" defaultGroup="status" hideClient />
+        <TaskViews tasks={tasks} storageKey="folio-view-client" defaultView="board" defaultGroup="status" hideClient
+          filters={<Link className="btn btn-outline text-[13px]" href={sp.done ? `/clients/${id}` : `/clients/${id}?done=1`}>{sp.done ? "Hide earlier done" : "Show earlier done"}</Link>} />
       </>
     );
   } else if (tab === "timeline") {
@@ -65,7 +63,7 @@ export default async function ClientPage({ params, searchParams }: {
     body = <ClientAbout client={client} />;
   }
   return (
-    <div className="mx-auto w-full max-w-[1400px] px-6 pb-24 pt-10 md:px-12">
+    <div className="page-shell">
       <ClientHeader client={client} stats={stats} favorite={isFavorite(me.id, "client", id)} actions={<NewTaskButton clientId={id} />} />
       <nav className="no-print mb-5 mt-6 flex gap-5 border-b border-line">{tabLink("tasks", `Tasks (${stats.open} open)`)}{tabLink("timeline", `Timeline (${stats.entries})`)}{tabLink("about", "About")}</nav>
       {body}

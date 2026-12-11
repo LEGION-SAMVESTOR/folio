@@ -30,29 +30,24 @@ export default async function MyDay({ params, searchParams }: { params: Promise<
   const tasksTouched = new Set(entries.map((e) => e.task_id)).size;
   const clientsTouched = new Set(entries.map((e) => e.client_id)).size;
   return (
-    <PageShell wide title={whoName ? `${whoName}'s day` : "My day"} icon={<CalendarDays size={28} />} subtitle={longDay(day)}
+    <PageShell title={whoName ? `${whoName}'s day` : "My day"} icon={<CalendarDays size={28} />} subtitle={longDay(day)}
       actions={<><PersonPicker value={who} /><DateNav day={day} base="/day" query={q} /><ExportButtons href={`/api/export/entries?from=${day}&person=${who}`} /></>}>
-      <div className="grid gap-8 lg:grid-cols-[1fr_280px]">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0">
-          <div className="mb-6 grid grid-cols-3 gap-3">
-            <Stat label="Entries" value={entries.length} />
-            {timeTrackingOn() && <Stat label="Time logged" value={minutes ? minutesLabel(minutes) : "—"} />}
-            <Stat label="Tasks · Clients" value={`${tasksTouched} · ${clientsTouched}`} />
+          <div className="mb-3 flex flex-wrap items-baseline gap-x-3"><h2 className="section-title">Work entries</h2>
+            {entries.length > 0 && <span className="text-sm text-muted">{count(entries.length, "entry", "entries")} in {count(tasksTouched, "task")} for {count(clientsTouched, "client")}{timeTrackingOn() && minutes ? ` · ${minutesLabel(minutes)}` : ""}</span>}
           </div>
-          <h2 className="mb-2 text-sm font-semibold text-muted">Work entries</h2>
           <EntryTimeline entries={entries} showAuthor={false} empty={who === me.id ? "No entries on this day. Open a task and use “Add entry” to log what you did." : "No entries on this day."} />
-          <h2 className="mb-2 mt-8 text-sm font-semibold text-muted">Other activity</h2>
+          <h2 className="section-title mb-3 mt-8">Other activity</h2>
           <ActivityList items={other} showUser={false} />
         </div>
         <aside className="no-print flex flex-col gap-3">
           <Heatmap month={month} counts={activityHeat(from, to, who)} minutes={timeTrackingOn() ? minutesByDay(from, to, who) : undefined} selected={day} base="/day" query={q} />
-          <p className="text-xs leading-relaxed text-faint">Darker days had more activity. Click any day to see what happened.</p>
+          <p className="text-center text-xs text-muted">Stronger colour means more activity. Click a day to open it.</p>
         </aside>
       </div>
     </PageShell>
   );
 }
 
-function Stat({ label, value }: { label: string; value: React.ReactNode }) {
-  return <div className="card px-4 py-3"><div className="text-xs text-faint">{label}</div><div className="mt-0.5 text-xl font-semibold">{value}</div></div>;
-}
+const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;

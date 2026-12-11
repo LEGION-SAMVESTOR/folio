@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { requireMe } from "@/lib/server/session";
 import { timeTrackingOn } from "@/lib/server/workconf";
 import { activeAnnouncements, activityHeat, activityRange, clientTimeline, listTasks, minutesByDay } from "@/lib/server/queries";
@@ -17,63 +18,63 @@ export default async function Home() {
   const today = todayKey(TIMEZONE);
   const [from, to] = dayRange(today, TIMEZONE);
   const mine = listTasks({ scope: "mine", userId: me.id });
-  const open = mine.filter((t) => t.status !== "done");
+  const open = mine.filter((t) => t.status !== "done" && t.status !== "cancelled");
   const focus = open.filter((t) => t.due_date && t.due_date <= today);
   const myEntriesToday = clientTimeline({ authorId: me.id, from, to, viewerId: me.id });
   const minutesToday = myEntriesToday.reduce((s, e) => s + (e.minutes ?? 0), 0);
-  const recent = activityRange({ from: Date.now() - 3 * 86400000, to: Date.now() + 1000 }).filter((a) => a.action !== "task.viewed").slice(-25).reverse();
+  const recent = activityRange({ from: Date.now() - 3 * 86400000, to: Date.now() + 1000 }).filter((a) => a.action !== "task.viewed").slice(-8).reverse();
   const month = today.slice(0, 7);
   const md = monthDays(month);
   const mFrom = dayRange(md[0], TIMEZONE)[0], mTo = dayRange(md[md.length - 1], TIMEZONE)[1];
   const recentPages = all<{ id: string; title: string; icon: string | null; at: number }>(
     `SELECT p.id, p.title, p.icon, max(v.at) AS at FROM views_log v JOIN pages p ON p.id = v.target_id
      WHERE v.target_type = 'page' AND v.user_id = ? AND p.trashed_at IS NULL GROUP BY p.id ORDER BY at DESC LIMIT 6`, me.id);
+  const hold = open.filter((t) => t.status === "hold");
+  const doing = open.filter((t) => t.status !== "hold");
+  const overdue = focus.filter((t) => t.due_date! < today).length, due = focus.length - overdue;
+  const n = (x: number, one: string, many: string) => `${x} ${x === 1 ? one : many}`;
   return (
-    <div className="mx-auto w-full max-w-[1200px] px-6 pb-24 pt-12 md:px-12">
-      <HomeGreeting name={me.name} />
-      <Announcements items={activeAnnouncements()} />
-      <div className={`mt-6 grid gap-3 ${timeTrackingOn() ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}>
-        <Stat href="/tasks" label="My open tasks" value={open.length} />
-        <Stat href="/tasks" label="Due today / overdue" value={focus.length} warn={focus.length > 0} />
-        <Stat href={`/day/${today}`} label="Entries today" value={myEntriesToday.length} />
-        {timeTrackingOn() ? <Stat href={`/day/${today}`} label="Logged today" value={minutesToday ? minutesLabel(minutesToday) : "0m"} /> : null}
+    <div className="page-shell">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <HomeGreeting name={me.name} />
+          <p className="mt-1.5 text-muted [&_a]:text-fg [&_a]:underline [&_a]:decoration-[var(--border-strong)] [&_a]:underline-offset-4 hover:[&_a]:decoration-[var(--fg)]">
+            {overdue > 0 && <><span className="font-medium text-danger">{overdue} overdue</span>, </>}
+            {due > 0 ? <span className="font-medium text-fg">{due} due today</span> : overdue > 0 ? "nothing else due today" : "Nothing due today"}
+            {" · "}<Link href="/tasks">{n(doing.length, "task", "tasks")} on your plate</Link>
+            {" · "}<Link href={`/day/${today}`}>{myEntriesToday.length ? n(myEntriesToday.length, "entry", "entries") : "no entries"} logged today{timeTrackingOn() && minutesToday ? `, ${minutesLabel(minutesToday)}` : ""}</Link>
+          </p>
+        </div>
+        <NewTaskButton />
       </div>
-      {recentPages.length > 0 && (
-        <div className="mt-8">
-          <h2 className="mb-2 text-sm font-semibold text-muted">Recently visited</h2>
-          <div className="flex gap-3 overflow-x-auto pb-1">
-            {recentPages.map((p) => (
-              <Link key={p.id} href={`/p/${p.id}`} className="card flex h-[90px] w-[150px] shrink-0 flex-col justify-between p-3 hover:bg-hover">
-                <span className="text-2xl">{p.icon ?? "📄"}</span><span className="truncate text-sm font-medium">{p.title || "Untitled"}</span>
-              </Link>
-            ))}
-          </div>
-        </div>
-      )}
-      <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_300px]">
+      <Announcements items={activeAnnouncements()} />
+      <div className="mt-7 grid gap-x-10 gap-y-8 xl:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0">
-          <div className="mb-2 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-muted">My tasks</h2>
-            <NewTaskButton className="btn" />
-          </div>
-          <TaskViews tasks={open.slice(0, 40)} storageKey="folio-view-home" />
-          <h2 className="mb-2 mt-10 text-sm font-semibold text-muted">Recent team activity</h2>
-          <ActivityList items={recent} />
+          <TaskViews tasks={doing.slice(0, 40)} storageKey="folio-view-home" filters={<h2 className="section-title">My tasks</h2>} />
+          {(hold.length > 0 || doing.length > 40) && (
+            <Link href="/tasks" className="mt-3 inline-flex items-center gap-1.5 text-sm text-muted hover:text-fg">
+              {[doing.length > 40 && `${doing.length - 40} more`, hold.length > 0 && `${hold.length} on hold`].filter(Boolean).join(" and ")} in My tasks <ArrowRight size={14} />
+            </Link>
+          )}
         </div>
-        <aside className="flex flex-col gap-3">
-          <h2 className="text-sm font-semibold text-muted">My activity</h2>
+        <aside className="flex min-w-0 flex-col gap-6 max-xl:grid max-xl:grid-cols-1 md:max-xl:grid-cols-2">
           <Heatmap month={month} counts={activityHeat(mFrom, mTo, me.id)} minutes={timeTrackingOn() ? minutesByDay(mFrom, mTo, me.id) : undefined} selected={today} base="/day" />
+          <section className="card p-4">
+            <h2 className="section-title mb-3">Team activity</h2>
+            <ActivityList items={recent} compact />
+          </section>
+          {recentPages.length > 0 && (
+            <section className="card p-4">
+              <h2 className="section-title mb-2">Recent pages</h2>
+              {recentPages.map((p) => (
+                <Link key={p.id} href={`/p/${p.id}`} className="-mx-2 flex items-center gap-2 rounded-[var(--radius-sm)] px-2 py-1.5 text-sm hover:bg-hover">
+                  <span className="w-5 text-center">{p.icon ?? "📄"}</span><span className="truncate">{p.title || "Untitled"}</span>
+                </Link>
+              ))}
+            </section>
+          )}
         </aside>
       </div>
     </div>
-  );
-}
-
-function Stat({ label, value, href, warn }: { label: string; value: React.ReactNode; href: string; warn?: boolean }) {
-  return (
-    <Link href={href} className="card px-4 py-3 hover:bg-hover">
-      <div className="text-xs text-faint">{label}</div>
-      <div className={`mt-0.5 text-2xl font-semibold ${warn ? "text-[#e03e3e]" : ""}`}>{value}</div>
-    </Link>
   );
 }

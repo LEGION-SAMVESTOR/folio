@@ -172,7 +172,7 @@ function ThemeSection({ prefs, update }: SP) {
       </Row>
       {(["light", "dark"] as const).map((scheme) => (
         <Row key={scheme} label={scheme === "light" ? "Light palette" : "Dark palette"} hint={scheme === "light" ? "Used in light mode." : "Used in dark mode."}>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(136px,1fr))] gap-3">
             {PRESETS.filter((x) => x.scheme === scheme).map((preset) => (
               <PresetCard key={preset.id} preset={preset} active={prefs.theme[scheme] === preset.id}
                 onPick={() => update((p) => ({ ...p, theme: { ...p.theme, [scheme]: preset.id, mode: p.theme.mode === "system" ? "system" : scheme } }))} />
@@ -389,7 +389,7 @@ function TypographySection({ prefs, update }: SP) {
 
 function FontPicker({ value, onPick, sample, kinds, display }: { value: string; onPick: (id: Prefs["type"]["body"]) => void; sample: string; kinds: string[]; display?: boolean }) {
   return (
-    <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
       {FONTS.filter((f) => kinds.includes(f.kind)).map((f) => (
         <button key={f.id} type="button" onClick={() => onPick(f.id)} aria-pressed={value === f.id}
           className={cx("rounded-[var(--radius)] border px-3 py-2.5 text-left transition-[border-color,box-shadow] duration-150",

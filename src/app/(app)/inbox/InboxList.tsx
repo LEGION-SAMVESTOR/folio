@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, CheckCheck } from "lucide-react";
+import { AtSign, Bell, Calendar, Check, CheckCheck, ClipboardCheck, Clock3, Inbox, MessageSquare, NotebookPen, Repeat, UserPlus, UserRound } from "lucide-react";
 import { Avatar, cx, useAction } from "@/components/ui";
 import { useSession } from "@/components/session";
 import { markNotificationsRead } from "@/app/actions/social";
@@ -9,7 +9,8 @@ import { dayKey, dayLabel, relative } from "@/lib/time";
 import { renderCommentBody } from "@/components/worklog/Comments";
 
 type N = { id: string; kind: string; actor_id: string | null; target_type: string | null; target_id: string | null; title: string; body: string; created_at: number; read_at: number | null };
-const ICON: Record<string, string> = { mention: "@", assigned: "👥", comment: "💬", entry: "📝", reminder: "⏰", status: "🔁", due: "📅", account: "👤", review: "📋" };
+const ICON: Record<string, typeof Bell> = { mention: AtSign, assigned: UserPlus, comment: MessageSquare, entry: NotebookPen, reminder: Clock3, status: Repeat, due: Calendar, account: UserRound, review: ClipboardCheck };
+const cap = (s: string) => s.slice(0, 1).toUpperCase() + s.slice(1);
 
 export function InboxList({ items, showAll }: { items: N[]; showAll: boolean }) {
   const { userMap, tz } = useSession();
@@ -21,31 +22,37 @@ export function InboxList({ items, showAll }: { items: N[]; showAll: boolean }) 
   return (
     <>
       <div className="mb-4 flex items-center gap-2">
-        <Link href="/inbox" className={cx("btn", !showAll && "bg-active font-medium")}>Unread</Link>
-        <Link href="/inbox?show=all" className={cx("btn", showAll && "bg-active font-medium")}>All</Link>
-        {items.some((n) => !n.read_at) && <button className="btn ml-auto" onClick={() => run(() => markNotificationsRead("all"))}><CheckCheck size={14} />Mark all read</button>}
+        <div className="seg"><Link href="/inbox" data-on={!showAll}>Unread</Link><Link href="/inbox?show=all" data-on={showAll}>All</Link></div>
+        {items.some((n) => !n.read_at) && <button className="btn btn-outline ml-auto" onClick={() => run(() => markNotificationsRead("all"))}><CheckCheck size={14} />Mark all read</button>}
       </div>
-      {!items.length && <div className="py-16 text-center text-sm text-muted">{showAll ? "No notifications yet." : "You're all caught up."}</div>}
+      {!items.length && <div className="empty"><Inbox size={22} /><div className="font-medium text-fg">{showAll ? "No notifications yet" : "You're all caught up"}</div><div className="text-sm">Mentions, new assignments and replies will show up here.</div></div>}
       {[...groups.entries()].map(([day, list]) => (
         <section key={day} className="mb-5">
-          <div className="mb-1 text-xs font-semibold text-faint">{dayLabel(day, tz)}</div>
-          {list.map((n) => (
-            <div key={n.id} className={cx("group flex items-start gap-3 rounded-lg px-3 py-2.5 hover:bg-hover", !n.read_at && "bg-[rgba(35,131,226,0.06)]")}>
-              <div className="relative">
-                <Avatar user={n.actor_id ? userMap.get(n.actor_id) : null} size={28} />
-                <span className="absolute -bottom-1 -right-1 rounded-full bg-bg px-0.5 text-[11px]">{ICON[n.kind] ?? "•"}</span>
-              </div>
+          <h2 className="section-title mb-2">{dayLabel(day, tz)}</h2>
+          <div className="panel overflow-hidden rounded-[var(--radius-lg)] border border-line bg-card">
+          {list.map((n, i) => {
+            const Icon = ICON[n.kind] ?? Bell;
+            return (
+            <div key={n.id} className={cx("group relative flex items-start gap-3 px-4 py-3 hover:bg-hover", i > 0 && "border-t border-line", !n.read_at && "before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-[var(--accent)]")}>
+              {n.actor_id ? (
+                <div className="relative shrink-0">
+                  <Avatar user={userMap.get(n.actor_id)} size={30} />
+                  <span className="absolute -bottom-1 -right-1.5 flex h-[18px] w-[18px] items-center justify-center rounded-full border border-line bg-elevated"><Icon size={10} /></span>
+                </div>
+              ) : <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full bg-subtle"><Icon size={15} /></span>}
               <button className="min-w-0 flex-1 text-left" onClick={async () => {
                 if (!n.read_at) await run(() => markNotificationsRead([n.id]));
                 router.push(href(n));
               }}>
-                <div className="text-sm"><b>{n.actor_id ? userMap.get(n.actor_id)?.name : "Folio"}</b> {n.title}</div>
+                <div className="text-sm">{n.actor_id ? <><b>{userMap.get(n.actor_id)?.name}</b> {n.title}</> : <b>{cap(n.title)}</b>}</div>
                 {n.body && <div className="mt-0.5 line-clamp-2 text-sm text-muted">{renderCommentBody(n.body)}</div>}
                 <div className="mt-0.5 text-xs text-faint">{relative(n.created_at, tz)}</div>
               </button>
               {!n.read_at && <button className="icon-btn opacity-0 group-hover:opacity-100" title="Mark read" onClick={() => run(() => markNotificationsRead([n.id]))}><Check size={14} /></button>}
             </div>
-          ))}
+            );
+          })}
+          </div>
         </section>
       ))}
     </>

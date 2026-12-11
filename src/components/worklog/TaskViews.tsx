@@ -25,18 +25,20 @@ const SelectCtx = createContext<Select | null>(null);
 
 function Tick({ on, disabled }: { on: boolean; disabled?: boolean }) {
   return (
-    <span className={cx("flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[5px] border", on ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]" : "border-line-strong bg-bg", disabled && "opacity-30")}>
+    <span className={cx("tick flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[5px] border", on ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]" : "border-line-strong bg-bg", disabled && "opacity-30")}>
       {on && <Check size={12} strokeWidth={3} />}
     </span>
   );
 }
 
-export function TaskViews({ tasks, storageKey, defaultView = "list", defaultGroup = "client", hideClient }: {
+export function TaskViews({ tasks, storageKey, defaultView = "list", defaultGroup = "client", hideClient, filters }: {
   tasks: TaskWithMeta[]; storageKey: string; defaultView?: "list" | "board"; defaultGroup?: Group; hideClient?: boolean;
+  /** Page filters, shown at the start of the toolbar row. */
+  filters?: React.ReactNode;
 }) {
   const [view, setView] = useState<"list" | "board">(defaultView);
   const [group, setGroup] = useState<Group>(defaultGroup);
-  const { me } = useSession();
+  const { me, teamList } = useSession();
   const panel = useTaskPanel();
   const [picked, setPicked] = useState<Set<string> | null>(null);
   const select = useMemo<Select | null>(() => picked && {
@@ -54,30 +56,29 @@ export function TaskViews({ tasks, storageKey, defaultView = "list", defaultGrou
   const save = (v: { view?: string; group?: string }) => {
     try { localStorage.setItem(storageKey, JSON.stringify({ view, group, ...v })); } catch {}
   };
-  const seg = (on: boolean) => cx("btn h-7 px-2.5 text-[13px]", on ? "bg-[var(--bg-card)] shadow-sm text-fg" : "text-muted hover:bg-transparent hover:text-fg");
 
   return (
     <SelectCtx.Provider value={select}>
     <div className={cx("task-views @container", picked && "pb-24")}>
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <div className="flex rounded-[var(--radius)] bg-subtle p-0.5">
-          <button className={seg(view === "list")} onClick={() => { setView("list"); save({ view: "list" }); }}><List size={14} />List</button>
-          <button className={seg(view === "board")} onClick={() => { setView("board"); save({ view: "board" }); }}><Columns3 size={14} />Board</button>
-        </div>
-        <button className={cx("btn h-8 border border-line text-[13px]", picked && "bg-active font-medium")} aria-pressed={!!picked} onClick={() => setPicked(picked ? null : new Set())} title="Tick several tasks and change them together"><CheckSquare size={14} />Bulk edit</button>
-        {panel && <button className={cx("btn h-8 border border-line text-[13px] max-lg:hidden", panel.enabled && "bg-active font-medium")} aria-pressed={panel.enabled} onClick={() => panel.setEnabled(!panel.enabled)} title={panel.enabled ? "Tasks open beside the list. Click to open them as a full page instead." : "Tasks open as a full page. Click to open them beside the list instead."}><PanelRight size={14} />Side panel</button>}
-        {view === "list" && (
-          <label className="ml-auto flex items-center gap-2 text-[13px] text-muted">
-            Group by
-            <select className="input h-7 w-auto py-0" value={group} onChange={(e) => { setGroup(e.target.value as Group); save({ group: e.target.value }); }}>
-              {!hideClient && <option value="client">Client</option>}
-              <option value="status">Status</option>
-              <option value="team">Team</option>
-              <option value="due">Due date</option>
-              <option value="none">Nothing</option>
+      <div className="no-print mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+        {filters}
+        <div className="flex flex-wrap items-center gap-2 @3xl:ml-auto">
+          {view === "list" && (
+            <select className="input h-[30px] w-auto text-[13px]" aria-label="Group tasks by" title="Group tasks by" value={group} onChange={(e) => { setGroup(e.target.value as Group); save({ group: e.target.value }); }}>
+              {!hideClient && <option value="client">By client</option>}
+              <option value="status">By status</option>
+              {teamList.length > 1 && <option value="team">By team</option>}
+              <option value="due">By due date</option>
+              <option value="none">No groups</option>
             </select>
-          </label>
-        )}
+          )}
+          <div className="seg" role="group" aria-label="Layout">
+            <button data-on={view === "list"} onClick={() => { setView("list"); save({ view: "list" }); }}><List size={14} />List</button>
+            <button data-on={view === "board"} onClick={() => { setView("board"); save({ view: "board" }); }}><Columns3 size={14} />Board</button>
+          </div>
+          <button className={cx("btn btn-outline text-[13px]", picked && "bg-active font-medium")} aria-pressed={!!picked} onClick={() => setPicked(picked ? null : new Set())} aria-label="Bulk edit" title="Tick several tasks and change them together"><CheckSquare size={14} /><span className="@max-2xl:hidden">Bulk edit</span></button>
+          {panel && <button className={cx("btn btn-outline text-[13px] max-lg:hidden", panel.enabled && "bg-active font-medium")} aria-label="Side panel" aria-pressed={panel.enabled} onClick={() => panel.setEnabled(!panel.enabled)} title={panel.enabled ? "Tasks open beside the list. Click to open them as a full page instead." : "Tasks open as a full page. Click to open them beside the list instead."}><PanelRight size={14} /><span className="@max-2xl:hidden">Side panel</span></button>}
+        </div>
       </div>
       {view === "list" ? <TaskList tasks={tasks} group={hideClient && group === "client" ? "status" : group} hideClient={hideClient} /> : <TaskBoard tasks={tasks} hideClient={hideClient} storageKey={storageKey} />}
       {picked && <BulkBar tasks={chosen} onClear={() => setPicked(new Set())} onExit={() => setPicked(null)} />}
@@ -132,7 +133,7 @@ function TaskList({ tasks, group, hideClient }: { tasks: TaskWithMeta[]; group: 
     return list;
   }, [tasks, group, today, status, statuses, codeOrder]);
 
-  if (!tasks.length) return <div className="rounded-[var(--radius-lg)] border border-dashed border-line py-14 text-center text-muted">No tasks here yet.</div>;
+  if (!tasks.length) return <div className="empty"><CheckSquare size={22} /><div className="font-medium text-fg">No tasks to show</div><div className="text-sm">Anything not finished, plus what was finished today, appears here.</div></div>;
   return (
     <div className="flex flex-col gap-7">
       {groups.map((g, i) => (
@@ -184,34 +185,43 @@ function TaskRow({ t, hideClient, first }: { t: TaskWithMeta; hideClient?: boole
   const today = todayKey(tz);
   const kind = status(t.status).kind;
   const overdue = t.due_date && t.due_date < today && kind === "open";
+  const marks = (
+    <>
+      {t.images != null && <span className="flex items-center gap-1" title="Images"><ImageIcon size={12} />{t.images}</span>}
+      {t.entry_count > 0 && <span className="flex items-center gap-1" title={t.last_entry_at ? `Last entry ${relative(t.last_entry_at, tz)}` : "Entries"}><MessageSquareText size={12} />{t.entry_count}</span>}
+      {timeTracking && t.minutes > 0 && <span className="flex items-center gap-1"><Clock3 size={12} />{minutesLabel(t.minutes)}</span>}
+      {!editable && <span className="flex items-center" title="View only"><Eye size={12} /></span>}
+    </>
+  );
   return (
-    <div className={cx("task-row group flex min-h-[var(--row-h)] items-center gap-3 px-3 py-2 transition-colors duration-[var(--dur-fast)] hover:bg-hover", select?.ids.has(t.id) && "bg-accent-soft", panel?.current === t.id && "bg-active", !first && "border-t border-line", kind !== "open" && "opacity-70")}>
+    <div className={cx("task-row group flex min-h-[var(--row-h)] items-center gap-3 px-3 py-[calc(7px*var(--space))] transition-colors duration-[var(--dur-fast)] hover:bg-hover", select?.ids.has(t.id) && "bg-accent-soft", panel?.current === t.id && "bg-active", !first && "border-t border-line", kind !== "open" && "opacity-70")}>
       {select ? <button disabled={!editable} aria-label={`Select ${t.title}`} aria-pressed={select.ids.has(t.id)} title={editable ? "" : "View only"} onClick={() => select.toggle([t.id])}><Tick on={select.ids.has(t.id)} disabled={!editable} /></button> : <DoneBox t={t} editable={editable} />}
       {!hideClient && t.client_kind !== "personal" && <ClientChip short name={t.client_name} color={t.client_color} code={t.client_code} kind={t.client_kind} className="w-[64px] justify-center @max-xl:hidden" />}
-      <TaskLink id={t.id} className="min-w-0 flex-1" onClick={(e) => { if (select) { e.preventDefault(); if (editable) select.toggle([t.id]); } }}>
-        <div className={cx("font-medium @xl:truncate @max-xl:line-clamp-2", kind === "done" && "text-muted line-through decoration-[var(--fg-faint)]", kind === "cancelled" && "text-muted line-through")}>{t.title}</div>
-        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-faint">
-          <span className="flex items-center gap-1.5 @xl:hidden">
-            {!hideClient && t.client_kind !== "personal" && <ClientChip short name={t.client_name} color={t.client_color} code={t.client_code} kind={t.client_kind} />}
-            <StatusChip status={t.status} /><AgeChip task={t} />
-          </span>
-          {t.pending && <span className="min-w-0 max-w-[46ch] truncate text-muted @max-xl:w-full">{t.pending}</span>}
-          {t.images != null && <span className="flex items-center gap-1"><ImageIcon size={12} />{t.images}</span>}
-          {t.entry_count > 0 && <span className="flex items-center gap-1"><MessageSquareText size={12} />{t.entry_count}</span>}
-          {timeTracking && t.minutes > 0 && <span className="flex items-center gap-1"><Clock3 size={12} />{minutesLabel(t.minutes)}</span>}
-          {!t.pending && t.last_entry_at && <span>updated {relative(t.last_entry_at, tz)}</span>}
-          {!editable && <span className="flex items-center gap-1"><Eye size={12} />view only</span>}
+      <TaskLink id={t.id} className="flex min-w-0 flex-1 items-center gap-4" onClick={(e) => { if (select) { e.preventDefault(); if (editable) select.toggle([t.id]); } }}>
+        <div className="min-w-0 flex-[3]">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className={cx("min-w-0 font-medium @xl:truncate @max-xl:line-clamp-2", kind === "done" && "text-muted line-through decoration-[var(--fg-faint)]", kind === "cancelled" && "text-muted line-through")}>{t.title}</span>
+            <span className="flex shrink-0 items-center gap-2 text-xs text-faint @max-xl:hidden">{marks}</span>
+          </div>
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted @4xl:hidden">
+            <span className="flex items-center gap-1.5 @xl:hidden">
+              {!hideClient && t.client_kind !== "personal" && <ClientChip short name={t.client_name} color={t.client_color} code={t.client_code} kind={t.client_kind} />}
+              <StatusChip status={t.status} /><AgeChip task={t} /><span className="flex items-center gap-2 text-faint">{marks}</span>
+            </span>
+            {t.pending && <span className="min-w-0 max-w-[46ch] truncate @max-xl:w-full">{t.pending}</span>}
+          </div>
         </div>
+        <div className="min-w-0 flex-[2] truncate text-[13px] text-muted @max-4xl:hidden" title={t.pending || undefined}>{t.pending}</div>
       </TaskLink>
       <TeamChipIfMany t={t} />
-      <span className="w-[52px] shrink-0 text-right @max-xl:hidden"><AgeChip task={t} /></span>
-      <StatusChip status={t.status} className="@max-xl:hidden" />
       {t.priority !== "medium" && <PriorityChip priority={t.priority} className="@max-2xl:hidden" />}
-      <span className={cx("shrink-0 text-right text-xs tabular-nums @xl:w-[76px]", overdue ? "font-medium text-danger" : "text-muted")}>
+      <span className="w-[44px] shrink-0 text-right @max-xl:hidden"><AgeChip task={t} /></span>
+      <span className="flex w-[136px] shrink-0 @max-xl:hidden"><StatusChip status={t.status} className="min-w-0" /></span>
+      <span className={cx("shrink-0 text-xs tabular-nums @xl:w-[72px]", overdue ? "font-medium text-danger" : "text-muted")}>
         {kind !== "open" && t.done_date ? <span title="Done date">✓ {shortDate(t.done_date)}</span>
           : t.due_date ? (overdue ? <span className="inline-flex items-center gap-1"><AlertCircle size={12} />{shortDate(t.due_date)}</span> : dayLabel(t.due_date, tz, false).replace(/ \d{4}$/, "")) : ""}
       </span>
-      <span className="shrink-0 text-right @xl:w-14"><AvatarStack users={t.assignees.map((a) => userMap.get(a))} size={20} max={3} /></span>
+      <span className="flex shrink-0 justify-end @xl:w-12"><AvatarStack users={t.assignees.map((a) => userMap.get(a))} size={20} max={3} /></span>
     </div>
   );
 }
@@ -258,7 +268,7 @@ function TaskBoard({ tasks, hideClient, storageKey }: { tasks: TaskWithMeta[]; h
         if (!col.length ? folded[s.id] !== false : folded[s.id]) {
           return (
             <button key={s.id} {...dnd} onClick={() => fold(s.id, false)} title={`${s.label}: ${col.length || "no"} ${col.length === 1 ? "task" : "tasks"}. Click to open, or drop a task here.`}
-              className={cx("flex min-h-[180px] w-10 shrink-0 flex-col items-center gap-2 rounded-[var(--radius-lg)] py-3 text-xs transition-colors duration-[var(--dur-fast)]", over === s.id ? "bg-active ring-2 ring-[var(--accent)]" : "bg-subtle hover:bg-active")}>
+              className={cx("flex min-h-[180px] w-10 shrink-0 flex-col items-center gap-2 rounded-[var(--radius-lg)] border border-line py-3 text-xs transition-colors duration-[var(--dur-fast)]", over === s.id ? "bg-active ring-2 ring-[var(--accent)]" : "hover:bg-hover")}>
               <span className="tabular-nums text-muted">{col.length}</span>
               <span className="h-2 w-2 rounded-full" style={{ background: s.color }} />
               <span className="font-medium text-muted [writing-mode:vertical-rl]">{s.label}</span>
@@ -267,7 +277,7 @@ function TaskBoard({ tasks, hideClient, storageKey }: { tasks: TaskWithMeta[]; h
         }
         return (
           <div key={s.id} {...dnd}
-            className={cx("group/col flex w-[264px] shrink-0 snap-start flex-col rounded-[var(--radius-lg)] transition-colors duration-[var(--dur-fast)] max-md:w-[78vw] md:max-h-[calc(100dvh-250px)] md:min-h-[240px]", over === s.id ? "bg-active" : "bg-subtle")}
+            className={cx("group/col flex w-[276px] shrink-0 snap-start flex-col rounded-[var(--radius-lg)] transition-colors duration-[var(--dur-fast)] max-md:w-[78vw] md:max-h-[calc(100dvh-210px)] md:min-h-[240px]", over === s.id ? "bg-active" : "bg-subtle")}
           >
             <div className="flex items-center gap-2 px-3 pb-1.5 pt-2.5 text-sm">
               <StatusChip status={s.id} /><span className="text-xs tabular-nums text-faint">{col.length}</span>

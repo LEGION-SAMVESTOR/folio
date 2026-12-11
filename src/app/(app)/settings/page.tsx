@@ -10,7 +10,7 @@ export const metadata = { title: "Appearance" };
 export default async function SettingsPage() {
   const me = await requireMe();
   return (
-    <PageShell wide title={<span className="page-title">Appearance</span>} icon={<SlidersHorizontal size={26} />}
+    <PageShell title={<span className="page-title">Appearance</span>} icon={<SlidersHorizontal size={26} />}
       subtitle="Make Folio yours. Everything here is saved to your account and only changes how Folio looks for you.">
       <AppearanceSettings
         initial={getPrefs(me.id)}

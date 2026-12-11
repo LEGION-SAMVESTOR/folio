@@ -30,7 +30,7 @@ export default async function Admin() {
   const qrs = await Promise.all(ips.map((u) => QRCode.toDataURL(u, { margin: 1, width: 180 })));
   const dbSize = (() => { try { return fs.statSync(DB_FILE).size; } catch { return 0; } })();
   return (
-    <PageShell wide title="Admin" icon={<Settings size={28} />} subtitle="People, workspace settings, announcements, backups and integrations">
+    <PageShell title="Admin" icon={<Settings size={28} />} subtitle="People, workspace settings, announcements, backups and integrations">
       <AdminPanel
         work={{ statuses: loadStatuses(), codeOrder: codeOrder(), timeTracking: timeTrackingOn(), bullet: checkinBullet(), teams: enabledTeams(), conversions: conversionsOn(), review: reviewConfig(),
           workspaces: all("SELECT id, name, code, color, sort_order, status FROM clients WHERE kind = 'internal' ORDER BY sort_order"),

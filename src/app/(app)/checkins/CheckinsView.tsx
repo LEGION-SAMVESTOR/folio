@@ -43,7 +43,7 @@ export function CheckinsView(p: {
   const text = p.tab === "daily" && p.isMonday ? `${p.formats.daily}\n\n${p.formats.weekly}` : p.formats[p.tab] ?? p.formats.daily;
 
   return (
-    <div className={cx("flex flex-col", p.sheet ? "gap-5" : "gap-10")}>
+    <div className={cx("flex flex-col", p.sheet ? "gap-5" : "gap-6")}>
       {/* team + day */}
       <div className="flex flex-wrap items-center gap-3">
         {p.teams.length > 1 && <div className="flex rounded-[var(--radius)] bg-subtle p-0.5">
@@ -59,7 +59,7 @@ export function CheckinsView(p: {
           {p.day < p.today && <Link className="icon-btn h-8 w-8" href={href({ day: addDays(p.day, 1) })} title="Next day"><ChevronRight size={16} /></Link>}
           {p.day !== p.today && <Link className="btn h-8" href={href({ day: p.today })}>Today</Link>}
         </div>
-        <span className="font-display text-[var(--text-lg)] text-muted">{dayLabel(p.day, tz)}{p.isMonday && <span className="ml-2 text-[var(--accent)]">· weekly check-in day</span>}</span>
+        <span className="font-display text-[length:var(--text-lg)] text-muted">{dayLabel(p.day, tz)}{p.isMonday && <span className="ml-2 text-[var(--accent)]">· weekly check-in day</span>}</span>
       </div>
 
       {p.people && <ReviewStrip config={p.review} people={p.people} />}
@@ -75,8 +75,8 @@ export function CheckinsView(p: {
         <section className="min-w-0">
           <Tabs p={p} href={href} text={text} />
           <div className="panel relative overflow-hidden rounded-[var(--radius-lg)] border border-line bg-card shadow-[var(--shadow-sm)]">
-            <div className="flex items-center gap-2 border-b border-line px-4 py-2 text-xs text-faint">
-              <TeamChip team={p.team} /> {FORMATS.find((f) => f.id === p.tab)?.hint}
+            <div className="flex items-center gap-2 border-b border-line px-5 py-2 text-xs text-muted">
+              {p.teams.length > 1 && <TeamChip team={p.team} />} <span className="min-w-0 truncate" title={FORMATS.find((f) => f.id === p.tab)?.hint}>{FORMATS.find((f) => f.id === p.tab)?.hint}</span>
               {p.tab === "daily" && p.isMonday && <span className="ml-auto text-[var(--accent)]">Weekly section included</span>}
             </div>
             <pre className="checkin-text max-h-[70vh] overflow-auto whitespace-pre-wrap px-5 py-4 font-[family-name:var(--font-body)] text-[14px] leading-[1.7]">{text}</pre>
@@ -97,10 +97,10 @@ export function CheckinsView(p: {
 function Tabs({ p, href, text }: { p: { tab: string }; href: (o: { tab?: string }) => string; text: string }) {
   return (
     <div className="mb-3 flex flex-wrap items-center gap-1">
-      {FORMATS.map((f) => (
+      <div className="seg max-w-full overflow-x-auto">{FORMATS.map((f) => (
         <Link key={f.id} href={href({ tab: f.id })} title={f.hint} onClick={() => rememberTab(f.id)}
-          className={cx("btn h-8", p.tab === f.id ? "bg-active font-medium text-fg" : "text-muted")}>{f.label}</Link>
-      ))}
+          data-on={p.tab === f.id}>{f.label}</Link>
+      ))}</div>
       <CopyButton text={text} className="ml-auto" label={p.tab === "sheet" ? "Copy check-in" : "Copy"} />
     </div>
   );
@@ -128,7 +128,7 @@ function ArchivePanel({ team, day, latest, versions }: { team: string; day: stri
   return (
     <aside className="flex flex-col gap-4">
       <div className="panel rounded-[var(--radius-lg)] border border-line bg-card p-4 shadow-[var(--shadow-sm)]">
-        <div className="mb-1 flex items-center gap-2 font-display text-[var(--text-lg)] font-semibold"><Archive size={16} className="text-muted" />Archive</div>
+        <div className="mb-1 flex items-center gap-2 font-display text-[length:var(--text-lg)] font-semibold"><Archive size={16} className="text-muted" />Archive</div>
         <p className="mb-3 text-[13px] text-muted">
           {latest ? <>Saved as version {latest.version} · {relative(latest.created_at, tz)}{latest.source === "auto" ? " (automatic)" : latest.created_by ? ` by ${userMap.get(latest.created_by)?.name ?? "someone"}` : ""}.</>
             : "Not archived yet. It's archived automatically every evening from 7 PM; you can also do it now."}
@@ -136,7 +136,7 @@ function ArchivePanel({ team, day, latest, versions }: { team: string; day: stri
         <label className="mb-1 block text-xs font-medium text-muted">Remarks</label>
         <textarea className="input min-h-[84px] text-[13px]" placeholder="Anything to note for this day…" value={remarks} onChange={(e) => setRemarks(e.target.value)} />
         <div className="mt-3 flex gap-2">
-          <button className="btn btn-primary h-8" disabled={pending} onClick={() => run(() => archiveNow(team, day, remarks))}><Archive size={14} />Archive now</button>
+          <button className="btn btn-outline h-8" disabled={pending} onClick={() => run(() => archiveNow(team, day, remarks))}><Archive size={14} />Archive now</button>
           {dirty && latest && <button className="btn btn-outline h-8" disabled={pending} onClick={() => run(() => saveRemarks(team, day, remarks))}>Save remarks</button>}
         </div>
       </div>
@@ -204,7 +204,7 @@ function Conversions({ day, rows, trends, templates }: { day: string; rows: Conv
   return (
     <section>
       <div className="mb-3 flex items-baseline gap-3">
-        <h2 className="text-[var(--text-xl)] font-semibold">Conversion log</h2>
+        <h2 className="text-[length:var(--text-xl)] font-semibold">Conversion log</h2>
         <span className="text-sm text-muted">Daily conversion % per product and platform. Shown in the SD check-in under “Conversion”.</span>
       </div>
       {todo.length > 0 && (
@@ -271,7 +271,7 @@ function DailyTasks({ templates }: { templates: Tpl[] }) {
   return (
     <section>
       <div className="mb-3 flex flex-wrap items-baseline gap-3">
-        <h2 className="flex items-center gap-2 text-[var(--text-xl)] font-semibold"><Repeat size={18} className="text-muted" />Daily tasks</h2>
+        <h2 className="flex items-center gap-2 text-[length:var(--text-xl)] font-semibold"><Repeat size={18} className="text-muted" />Daily tasks</h2>
         <span className="text-sm text-muted">Created automatically each morning on the days you pick. Conversion items just remind you to log the numbers.</span>
         <span className="ml-auto flex gap-2">
           <button className="btn h-8" onClick={async () => { const n = await run(() => runTemplatesNow()); if (typeof n === "number") alert(n ? `Created ${n} task(s) for today.` : "Today's daily tasks already exist."); }}><Zap size={14} />Create today's now</button>
@@ -339,7 +339,7 @@ function HistoryList({ team, history, current, href }: { team: string; history: 
   return (
     <section>
       <div className="mb-3 flex flex-wrap items-baseline gap-3">
-        <h2 className="flex items-center gap-2 text-[var(--text-xl)] font-semibold"><TrendingUp size={18} className="text-muted" />{team} archive</h2>
+        <h2 className="flex items-center gap-2 text-[length:var(--text-xl)] font-semibold"><TrendingUp size={18} className="text-muted" />{team} archive</h2>
         <span className="text-sm text-muted">Every archived day, newest first. Replaces the Master Sheet.</span>
         <input className="input ml-auto h-8 max-w-[240px]" placeholder="Search archived check-ins…" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>

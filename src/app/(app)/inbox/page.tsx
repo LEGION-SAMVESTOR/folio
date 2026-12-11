@@ -12,7 +12,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
   const items = all<{ id: string; kind: string; actor_id: string | null; target_type: string | null; target_id: string | null; title: string; body: string; created_at: number; read_at: number | null }>(
     `SELECT * FROM notifications WHERE user_id = ? ${show === "all" ? "" : "AND read_at IS NULL"} ORDER BY created_at DESC LIMIT 300`, me.id);
   return (
-    <PageShell title="Inbox" icon={<InboxIcon size={28} />} subtitle="Mentions, assignments, replies, reminders and updates on your tasks">
+    <PageShell narrow title="Inbox" icon={<InboxIcon size={28} />} subtitle="Mentions, assignments, replies, reminders and updates on your tasks">
       <InboxList items={items} showAll={show === "all"} />
     </PageShell>
   );

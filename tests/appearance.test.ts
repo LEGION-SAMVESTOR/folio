@@ -94,7 +94,7 @@ describe("prefsToCss — overrides", () => {
     const css = prefsToCss({ icons: { stroke: 1.5, size: 120, color: "accent" } });
     expect(css).toContain("svg.lucide { stroke-width: var(--icon-stroke); }");
     expect(css).toContain("zoom: var(--icon-scale)");
-    expect(decl(css, "html:root", "--icon-color")).toBe("var(--accent)");
+    expect(decl(css, "html:root", "--icon-color")).toContain("var(--accent)");
   });
   it("glass sets --glass and --panel-blur", () => {
     const css = prefsToCss({ background: { glass: true, glassBlur: 20, glassOpacity: 60 } });

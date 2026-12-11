@@ -37,8 +37,8 @@ export function WorkLog({ taskId, entries, canEdit, canManage }: { taskId: strin
 
   return (
     <div>
-      <div className="mb-3 flex items-center gap-3">
-        <h2 className="text-[var(--text-xl)] font-semibold">Work log</h2>
+      <div className="mb-3 flex items-baseline gap-3">
+        <h2 className="section-title">Work log</h2>
         <span className="text-sm text-faint">{live.length} {live.length === 1 ? "entry" : "entries"}{timeTracking && total ? ` · ${minutesLabel(total)} logged` : ""}</span>
       </div>
       {canEdit ? <Composer taskId={taskId} /> : (
@@ -57,7 +57,7 @@ export function WorkLog({ taskId, entries, canEdit, canManage }: { taskId: strin
             </div>
           </section>
         ))}
-        {!entries.length && <div className="py-6 text-center text-sm text-faint">No entries yet{canEdit ? " — add the first one above." : "."}</div>}
+        {!entries.length && <div className="text-sm text-muted">No entries yet{canEdit ? " — add the first one above." : "."}</div>}
       </div>
     </div>
   );

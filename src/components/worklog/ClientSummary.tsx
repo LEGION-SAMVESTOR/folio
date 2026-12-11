@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { AlertTriangle, ArrowRight, Check, Copy, ImageIcon, MessageCircleWarning, Printer } from "lucide-react";
+import { AlertTriangle, ArrowRight, Check, Copy, ImageIcon, Inbox, MessageCircleWarning } from "lucide-react";
 import { AvatarStack, cx, useToast } from "../ui";
 import { useSession } from "../session";
 import { summaryMessage, type ClientSummary } from "@/lib/summary";
@@ -29,28 +29,28 @@ function CopyMsg({ text, label, primary }: { text: string; label: string; primar
   );
 }
 
-export function ClientSummaryCards({ cards, dayLabel }: { cards: ClientSummary[]; dayLabel: string }) {
-  const { codeOrder, timeTracking } = useSession();
+export function ClientSummaryCards({ cards, dayLabel, lead }: { cards: ClientSummary[]; dayLabel: string; lead?: string }) {
+  const { codeOrder, timeTracking, teamList } = useSession();
   const msg = useMessage(dayLabel);
   const sorted = [...cards].sort((a, b) => compareClients(
     { id: a.client_id, name: a.name, code: a.code, kind: a.kind, sort_order: 100 },
     { id: b.client_id, name: b.name, code: b.code, kind: b.kind, sort_order: 100 }, codeOrder));
-  if (!sorted.length) return <div className="rounded-[var(--radius-lg)] border border-dashed border-line py-16 text-center text-sm text-muted">Nothing was logged on this day.</div>;
+  if (!sorted.length) return <div className="empty"><Inbox size={22} /><div className="text-sm">Nothing was logged on this day.</div></div>;
   return (
     <div className="flex flex-col gap-5">
-      <div className="no-print flex justify-end gap-2"><button className="btn btn-outline h-8" onClick={() => window.print()}><Printer size={14} />Print / PDF</button><CopyMsg primary text={msg(sorted)} label="Copy all as message" /></div>
-      {sorted.map((c) => <Card key={c.client_id} c={c} text={msg([c])} timeTracking={timeTracking} />)}
+      <div className="no-print flex flex-wrap items-center gap-2"><span className="mr-auto text-sm text-muted">{lead}</span><CopyMsg primary text={msg(sorted)} label="Copy all as message" /></div>
+      {sorted.map((c) => <Card key={c.client_id} c={c} text={msg([c])} timeTracking={timeTracking} teams={teamList.length > 1} />)}
     </div>
   );
 }
 
-function Card({ c, text, timeTracking }: { c: ClientSummary; text: string; timeTracking: boolean }) {
+function Card({ c, text, timeTracking, teams }: { c: ClientSummary; text: string; timeTracking: boolean; teams: boolean }) {
   const { userMap, tz, status } = useSession();
   return (
     <article className="panel break-inside-avoid overflow-hidden rounded-[var(--radius-lg)] border border-line bg-card shadow-[var(--shadow-sm)]">
-      <header className="flex flex-wrap items-center gap-3 border-b border-line px-5 py-3" style={{ background: tint(c.color, 0.06) }}>
-        <ClientChip name={c.name} color={c.color} code={c.code} kind={c.kind} />
-        <Link href={`/clients/${c.client_id}`} className="font-display text-[var(--text-lg)] font-semibold hover:underline">{c.name}</Link>
+      <header className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-2.5" style={{ background: tint(c.color, 0.08) }}>
+        {c.code && <ClientChip short name={c.name} color={c.color} code={c.code} />}
+        <Link href={`/clients/${c.client_id}`} className="font-display text-[length:var(--text-lg)] font-semibold hover:underline">{c.name}</Link>
         <span className="text-xs text-muted">{c.tasks.length} task{c.tasks.length === 1 ? "" : "s"} · {c.entries} entr{c.entries === 1 ? "y" : "ies"}{timeTracking && c.minutes ? ` · ${minutesLabel(c.minutes)}` : ""}</span>
         {c.blockers > 0 && <span className="chip" style={{ background: "color-mix(in srgb, var(--danger) 14%, transparent)", color: "var(--danger)" }}><AlertTriangle size={11} />{c.blockers} blocker{c.blockers === 1 ? "" : "s"}</span>}
         {c.feedback > 0 && <span className="chip" style={{ background: "color-mix(in srgb, var(--entry-feedback, #9065b0) 14%, transparent)", color: "var(--entry-feedback, #9065b0)" }}><MessageCircleWarning size={11} />{c.feedback} feedback</span>}
@@ -61,10 +61,10 @@ function Card({ c, text, timeTracking }: { c: ClientSummary; text: string; timeT
       </header>
       <div className="divide-y divide-[var(--border)]">
         {c.tasks.map((t) => (
-          <div key={t.task_id} className="px-5 py-3.5">
+          <div key={t.task_id} className="px-4 py-3">
             <div className="mb-1.5 flex flex-wrap items-center gap-2">
               <Link href={`/tasks/${t.task_id}`} className="font-medium hover:underline">{t.title}</Link>
-              <TeamChip team={t.team} />
+              {teams && <TeamChip team={t.team} />}
               {t.status && <StatusChip status={t.status} />}
               {t.pending && <span className="text-xs text-muted">· {t.pending}</span>}
             </div>

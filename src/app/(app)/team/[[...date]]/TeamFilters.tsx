@@ -1,6 +1,5 @@
 "use client";
 import { usePathname, useRouter } from "next/navigation";
-import { cx } from "@/components/ui";
 import { useSession } from "@/components/session";
 
 export function TeamFilters({ by, client, person, team, clients }: { by: string; client: string; person: string; team: string; clients: { id: string; name: string }[] }) {
@@ -14,10 +13,9 @@ export function TeamFilters({ by, client, person, team, clients }: { by: string;
   };
   return (
     <div className="no-print flex flex-wrap items-center gap-2 text-sm">
-      <span className="text-muted">Group by</span>
-      <div className="flex rounded-md border border-line p-0.5">
-        {[["client", "Client cards"], ["person", "Person"], ["time", "Time"]].map(([id, label]) => (
-          <button key={id} onClick={() => set("by", id === "client" ? "" : id)} className={cx("rounded px-2.5 py-1", by === id ? "bg-active font-medium" : "text-muted hover:bg-hover")}>{label}</button>
+      <div className="seg">
+        {[["client", "By client"], ["person", "By person"], ["time", "By time"]].map(([id, label]) => (
+          <button key={id} onClick={() => set("by", id === "client" ? "" : id)} data-on={by === id}>{label}</button>
         ))}
       </div>
       {teamList.length > 1 && (

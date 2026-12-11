@@ -15,7 +15,7 @@ export type WorkSetupProps = {
 function Block({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
     <section className="card p-5">
-      <h3 className="text-[var(--text-lg)] font-semibold">{title}</h3>
+      <h3 className="text-[length:var(--text-lg)] font-semibold">{title}</h3>
       {hint && <p className="mb-4 mt-0.5 text-sm text-muted">{hint}</p>}
       {children}
     </section>

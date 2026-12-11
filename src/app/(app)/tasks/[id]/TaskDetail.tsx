@@ -21,7 +21,7 @@ import type { TaskAccess } from "@/lib/access";
 import { PRIORITIES, type Entry, type TaskWithMeta } from "@/lib/types";
 import type { ActivityRow } from "@/lib/server/queries";
 import type { CommentRow } from "@/app/actions/social";
-import { dateTime, dayLabel, minutesLabel, relative, todayKey } from "@/lib/time";
+import { dateTime, dayKey, dayLabel, minutesLabel, relative, todayKey } from "@/lib/time";
 
 const CollabEditor = dynamic(() => import("@/components/editor/CollabEditor").then((m) => m.CollabEditor), {
   ssr: false, loading: () => <div className="h-10" />,
@@ -49,18 +49,18 @@ export function TaskDetail({ task, access, entries, comments, activity, favorite
   const roleText = { creator: "You created this task", assignee: "You're assigned", admin: "Admin access", viewer: "View only" }[access.role];
 
   return (
-    <div className={panel ? "w-full px-10 pb-24 pt-4" : "mx-auto w-full max-w-[1200px] px-6 pb-32 pt-4 md:px-12"}>
+    <div className={panel ? "w-full px-10 pb-24 pt-4" : "page-shell"}>
       {/* top bar */}
-      <div className="no-print mb-8 flex flex-wrap items-center gap-2 text-sm text-muted max-md:mb-4">
+      <div className="no-print mb-5 flex flex-wrap items-center gap-2 text-sm text-muted max-md:mb-4">
         {personal ? <><Link href="/todos" className="flex items-center gap-1 hover:text-fg"><Lock size={13} />Personal to-dos</Link>/</> : <>
           <Link href="/clients" className="hover:text-fg">Clients</Link>/
-          <Link href={`/clients/${task.client_id}`} className="hover:text-fg"><ClientChip name={task.client_name} color={task.client_color} code={task.client_code} kind={task.client_kind} /></Link>/
+          <Link href={`/clients/${task.client_id}`} className="hover:text-fg">{task.client_name}</Link>/
         </>}
         <span className="tabular-nums">#{task.number}</span>
-        <TeamChip team={task.team} />
+        {teamList.length > 1 && <TeamChip team={task.team} />}
         <span className="ml-auto flex items-center gap-2">
           <PresenceBar presence={presence} selfId={me.id} />
-          <span className={cx("chip", access.edit ? "bg-subtle text-muted" : "bg-[rgba(217,115,13,0.14)] text-[#d9730d]")}
+          <span className={cx("chip", access.edit ? "bg-subtle text-muted" : "bg-[color-mix(in_srgb,var(--warning)_18%,transparent)] text-[color-mix(in_srgb,var(--warning)_62%,var(--fg))]")}
             title={access.edit ? "You can edit this task" : "Only the creator and assignees can edit. You can still comment."}>
             {!access.edit && <Eye size={12} />}{roleText}
           </span>
@@ -96,12 +96,12 @@ export function TaskDetail({ task, access, entries, comments, activity, favorite
               onChange={(e) => setTitle(e.target.value)}
               onBlur={() => title.trim() && title !== task.title && run(() => updateTask(task.id, { title }))}
               onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); (e.target as HTMLTextAreaElement).blur(); } }}
-              className="page-title w-full resize-none overflow-hidden bg-transparent font-display text-[var(--text-3xl)] font-semibold leading-tight tracking-tight outline-none [field-sizing:content]"
+              className="page-title w-full resize-none overflow-hidden bg-transparent font-display text-[28px] font-semibold leading-tight outline-none [field-sizing:content]"
             />
-          ) : <h1 className="page-title text-[var(--text-3xl)] font-semibold leading-tight tracking-tight">{task.title}</h1>}
+          ) : <h1 className="page-title text-[28px] font-semibold leading-tight">{task.title}</h1>}
 
           {/* properties */}
-          <div className="mt-4 flex flex-col">
+          <div className="@container mt-4"><div className="panel grid grid-cols-1 gap-x-8 rounded-[var(--radius-lg)] border border-line bg-card px-4 py-2 @2xl:grid-cols-2">
             {personal ? (
               <Prop icon={<Lock size={15} />} label="Visibility"><span className="text-muted">Personal to-do · only you can see it</span></Prop>
             ) : <>
@@ -114,7 +114,7 @@ export function TaskDetail({ task, access, entries, comments, activity, favorite
                   onPick={(id) => { close(); run(() => updateTask(task.id, { client_id: id })); }} />}
               </Popover>
             </Prop>
-            <Prop icon={<Layers size={15} />} label="Team">
+            {teamList.length > 1 && <Prop icon={<Layers size={15} />} label="Team">
               <Popover disabled={!access.edit} trigger={({ toggle }) => (
                 <button className={cx("btn -ml-2", !access.edit && "cursor-default hover:bg-transparent")} onClick={toggle}>{task.team ? <TeamChip team={task.team} /> : <span className="text-faint">No team</span>}</button>
               )}>
@@ -122,7 +122,7 @@ export function TaskDetail({ task, access, entries, comments, activity, favorite
                   <button key={t.id || "none"} className="menu-item" onClick={() => { close(); run(() => updateTask(task.id, { team: t.id || null })); }}>{t.label}</button>
                 ))}
               </Popover>
-            </Prop>
+            </Prop>}
             </>}
             <Prop icon={<CircleDot size={15} />} label="Status">
               <Popover disabled={!access.edit} trigger={({ toggle }) => (
@@ -197,31 +197,31 @@ export function TaskDetail({ task, access, entries, comments, activity, favorite
               ) : <span>{task.recurrence ?? <span className="text-faint">Doesn't repeat</span>}</span>}
             </Prop>
             <Prop icon={<UserRound size={15} />} label="Created by">
-              <span className="flex items-center gap-1.5"><Avatar user={creator} size={18} />{creator?.name}<span className="text-faint">· {dateTime(task.created_at, tz)}</span></span>
+              <span className="flex items-center gap-1.5"><Avatar user={creator} size={18} />{creator?.name}<span className="whitespace-nowrap text-faint" title={dateTime(task.created_at, tz)}>· {dayLabel(dayKey(task.created_at, tz), tz)}</span></span>
             </Prop>
             {timeTracking && <Prop icon={<Clock3 size={15} />} label="Time logged"><span>{task.minutes ? minutesLabel(task.minutes) : <span className="text-faint">None yet</span>}</span></Prop>}
-          </div>
+          </div></div>
 
-          <div className="mt-8 border-t border-line pt-6">
-            <div className="mb-2 text-sm font-semibold text-muted">Description</div>
+          <div className="mt-7">
+            <h2 className="section-title mb-1">Description</h2>
             <div className="-mx-[var(--bn-pad)]">
               <CollabEditor docName={`task:${task.id}`} editable={access.edit} onPresence={onPresence}
                 placeholder={access.edit ? "Add details, checklists, links… (shared and live-edited)" : "No description"} />
             </div>
           </div>
 
-          <div className="mt-10 border-t border-line pt-6">
+          <div className="mt-7">
             <WorkLog taskId={task.id} entries={entries} canEdit={access.edit} canManage={access.manage} />
           </div>
         </div>
 
-        <aside className="no-print flex min-w-0 flex-col gap-8">
+        <aside className="no-print flex min-w-0 flex-col gap-7">
           <section>
-            <h3 className="mb-3 text-sm font-semibold text-muted">Comments</h3>
+            <h2 className="section-title mb-3">Comments</h2>
             <Comments targetType="task" targetId={task.id} initial={comments} />
           </section>
           <section>
-            <h3 className="mb-3 text-sm font-semibold text-muted">Activity</h3>
+            <h2 className="section-title mb-3">Activity</h2>
             <div className="flex flex-col gap-2 text-[13px]">
               {activity.map((a) => (
                 <div key={a.id} className="flex gap-2">
