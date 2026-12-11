@@ -1,4 +1,5 @@
 "use client";
+import { readableOn } from "@/lib/appearance";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
@@ -398,7 +399,7 @@ export function PropIcon({ type }: { type: PropType }) {
     title: "Aa", text: "≡", number: "#", select: "▾", multi_select: "☰", status: "◐", date: "📅", person: "👤", checkbox: "☑", url: "🔗", email: "@",
     phone: "☎", formula: "Σ", relation: "↗", created_time: "🕒", edited_time: "🕒", created_by: "👤", edited_by: "👤", unique_id: "№", files: "📎",
   };
-  return <span className="w-4 shrink-0 text-center text-[11px] opacity-70">{m[type] ?? "•"}</span>;
+  return <span className="w-4 shrink-0 text-center text-[11px]">{m[type] ?? "•"}</span>;
 }
 
 function AddPropertyButton({ data }: { data: DatabaseData }) {
@@ -621,7 +622,7 @@ function CalendarView({ data, view, rows, newRow }: { data: DatabaseData; view: 
               <>
                 <div className="flex items-center justify-between">
                   {data.canEdit && p.type === "date" ? <button className="icon-btn h-5 w-5 opacity-0 group-hover/day:opacity-100" onClick={() => newRow(undefined, { [p.id]: { start: d } })}><Plus size={12} /></button> : <span />}
-                  <span className={cx("px-1 text-xs", d === today && "rounded-full bg-[#e03e3e] px-1.5 font-semibold text-white")}>{Number(d.slice(8))}</span>
+                  <span className={cx("px-1 text-xs", d === today && "rounded-full bg-danger px-1.5 font-semibold text-[var(--danger-fg)]")}>{Number(d.slice(8))}</span>
                 </div>
                 <div className="mt-1 flex flex-col gap-0.5">
                   {rows.filter((r) => { const rd = rowDate(r, p, tz); return rd && rd.start <= d && rd.end >= d; }).map((r) => (
@@ -662,7 +663,7 @@ function TimelineView({ data, view, rows }: { data: DatabaseData; view: View; ro
         <div style={{ width: 220 + span * DW }}>
           <div className="flex border-b border-line text-[11px] text-faint">
             <div className="w-[220px] shrink-0 border-r border-line px-2 py-1">Name</div>
-            {days.map((d) => <div key={d} className={cx("shrink-0 py-1 text-center", d === today && "font-bold text-[#e03e3e]", weekday(d) % 6 === 0 && "bg-subtle")} style={{ width: DW }}>{Number(d.slice(8))}</div>)}
+            {days.map((d) => <div key={d} className={cx("shrink-0 py-1 text-center", d === today && "font-bold text-danger", weekday(d) % 6 === 0 && "bg-subtle")} style={{ width: DW }}>{Number(d.slice(8))}</div>)}
           </div>
           {dated.map(({ r, d }) => {
             const a = Math.max(0, idx(d.start)), b = Math.min(span - 1, idx(d.end));
@@ -709,7 +710,7 @@ function ChartView({ data, view, rows, users }: { data: DatabaseData; view: View
         <div key={g.key} className="flex items-center gap-3 text-sm">
           <span className="w-40 shrink-0 truncate text-right">{g.label}</span>
           <div className="h-6 flex-1 rounded bg-subtle">
-            <div className="flex h-full items-center justify-end rounded pr-2 text-xs font-medium text-white" style={{ width: `${(g.rows.length / max) * 100}%`, background: palette[i % palette.length], minWidth: 24 }}>{g.rows.length}</div>
+            <div className="flex h-full items-center justify-end rounded pr-2 text-xs font-medium" style={{ color: readableOn(palette[i % palette.length]), width: `${(g.rows.length / max) * 100}%`, background: palette[i % palette.length], minWidth: 24 }}>{g.rows.length}</div>
           </div>
         </div>
       ))}

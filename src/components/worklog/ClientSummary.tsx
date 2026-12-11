@@ -7,7 +7,7 @@ import { useSession } from "../session";
 import { summaryMessage, type ClientSummary } from "@/lib/summary";
 import { compareClients } from "@/lib/workcfg";
 import { minutesLabel, timeOfDay } from "@/lib/time";
-import { ClientChip, StatusChip, TeamChip, tint } from "./chips";
+import { ClientChip, StatusChip, TeamChip, ink, tint } from "./chips";
 
 function useMessage(dayLabel: string) {
   const { userMap, status, tz } = useSession();
@@ -52,8 +52,8 @@ function Card({ c, text, timeTracking, teams }: { c: ClientSummary; text: string
         {c.code && <ClientChip short name={c.name} color={c.color} code={c.code} />}
         <Link href={`/clients/${c.client_id}`} className="font-display text-[length:var(--text-lg)] font-semibold hover:underline">{c.name}</Link>
         <span className="text-xs text-muted">{c.tasks.length} task{c.tasks.length === 1 ? "" : "s"} · {c.entries} entr{c.entries === 1 ? "y" : "ies"}{timeTracking && c.minutes ? ` · ${minutesLabel(c.minutes)}` : ""}</span>
-        {c.blockers > 0 && <span className="chip" style={{ background: "color-mix(in srgb, var(--danger) 14%, transparent)", color: "var(--danger)" }}><AlertTriangle size={11} />{c.blockers} blocker{c.blockers === 1 ? "" : "s"}</span>}
-        {c.feedback > 0 && <span className="chip" style={{ background: "color-mix(in srgb, var(--entry-feedback, #9065b0) 14%, transparent)", color: "var(--entry-feedback, #9065b0)" }}><MessageCircleWarning size={11} />{c.feedback} feedback</span>}
+        {c.blockers > 0 && <span className="chip" style={{ background: "color-mix(in srgb, var(--danger) 14%, transparent)", color: ink("var(--danger)") }}><AlertTriangle size={11} />{c.blockers} blocker{c.blockers === 1 ? "" : "s"}</span>}
+        {c.feedback > 0 && <span className="chip" style={{ background: "color-mix(in srgb, var(--entry-feedback, #9065b0) 14%, transparent)", color: ink("var(--entry-feedback, #9065b0)") }}><MessageCircleWarning size={11} />{c.feedback} feedback</span>}
         <span className="ml-auto flex items-center gap-3">
           <AvatarStack users={c.people.map((p) => userMap.get(p))} size={22} max={5} />
           <span className="no-print"><CopyMsg text={text} label="Copy" /></span>
@@ -74,7 +74,7 @@ function Card({ c, text, timeTracking, teams }: { c: ClientSummary; text: string
                 return (
                   <li key={i} className={cx("text-[13.5px] leading-snug", flag && "-ml-[14px] rounded-r-[var(--radius-sm)] border-l-2 py-1 pl-3 pr-2")}
                     style={flag ? { borderColor: flag, background: `color-mix(in srgb, ${flag} 8%, transparent)` } : undefined}>
-                    {flag && <b className="mr-1" style={{ color: flag }}>{e.type === "blocker" ? "Blocker:" : "Client feedback:"}</b>}
+                    {flag && <b className="mr-1" style={{ color: ink(flag) }}>{e.type === "blocker" ? "Blocker:" : "Client feedback:"}</b>}
                     <span className="whitespace-pre-line">{e.text || <span className="text-muted">Images added</span>}</span>
                     {e.images > 0 && <span className="ml-1.5 inline-flex items-center gap-0.5 text-xs text-muted"><ImageIcon size={11} />{e.images}</span>}
                     <span className="ml-2 whitespace-nowrap text-xs text-faint">{userMap.get(e.author_id)?.name} · {timeOfDay(e.at, tz)}</span>

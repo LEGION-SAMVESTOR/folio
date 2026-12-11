@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import {
   CSS_LIMIT, CSS_VARIABLES, DEFAULT_PREFS, DEFAULT_STARS, DEFAULT_STATUS_COLORS, ENTRY_IDS, FONTS, LANDING_PAGES, PRESETS, PRIORITY_IDS,
-  SIDEBAR_SECTIONS, STABLE_CLASSES, STATUS_IDS, contrastRatio, fontStack, readableOn, resolvePalette,
+  SIDEBAR_SECTIONS, STABLE_CLASSES, STATUS_IDS, contrastRatio, fontStack, inkOf, readableOn, resolvePalette,
   type ColorOverrides, type Prefs, type Preset, type Scheme, type StarCfg,
 } from "@/lib/appearance";
 import { DEFAULT_STATUSES } from "@/lib/workcfg";
@@ -207,7 +207,7 @@ function PresetCard({ preset, active, onPick }: { preset: Preset; active: boolea
           <div className="truncate text-[13px] font-medium">{preset.name}</div>
           <div className="truncate text-[11.5px] text-faint">{preset.blurb}</div>
         </div>
-        {active && <span className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full bg-accent text-[var(--accent-fg)]"><Check size={11} strokeWidth={3} /></span>}
+        {active && <span className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full on-fill bg-accent text-[var(--accent-fg)]"><Check size={11} strokeWidth={3} /></span>}
       </div>
     </button>
   );
@@ -232,7 +232,7 @@ function Specimen({ compact = false, onClose }: { compact?: boolean; onClose?: (
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
             {statuses.map((s) => (
-              <span key={s.id} className="status-chip chip" style={{ background: `color-mix(in srgb, var(--status-${s.id}, ${s.color}) 15%, transparent)`, color: `var(--status-${s.id}, ${s.color})` }}>
+              <span key={s.id} className="status-chip chip" style={{ background: `color-mix(in srgb, var(--status-${s.id}, ${s.color}) 15%, transparent)`, color: inkOf(`var(--status-${s.id}, ${s.color})`) }}>
                 <span className="status-dot inline-block h-[7px] w-[7px] rounded-full" style={{ background: `var(--status-${s.id}, ${s.color})` }} />
                 <span className="status-emoji">{s.id === "done" ? "✅" : s.id === "checking" ? "🔍" : "🛠️"}</span>
                 <span className="status-label">{s.label}</span>
@@ -301,7 +301,7 @@ function ColoursSection({ prefs, update, scheme, setScheme }: SP & { scheme: Sch
             {ACCENTS.map((a) => (
               <button key={a} type="button" title={a} onClick={() => set("accent", a === base.accent ? undefined : a)}
                 className={cx("flex h-7 w-7 items-center justify-center rounded-full ring-offset-2 ring-offset-[var(--bg)] transition-shadow", current.accent === a && "ring-2 ring-[var(--fg)]")}
-                style={{ background: a, color: readableOn(a) }}>{current.accent === a && <Check size={13} strokeWidth={3} />}</button>
+                style={{ background: a, color: readableOn(a) }}>{current.accent === a && <Check className="on-fill" size={13} strokeWidth={3} />}</button>
             ))}
           </div>
           <span className="h-6 w-px bg-[var(--border)]" />
@@ -324,11 +324,11 @@ function ColoursSection({ prefs, update, scheme, setScheme }: SP & { scheme: Sch
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <span>Text on background <b className="font-mono tabular-nums">{ratioBg.toFixed(2)}:1</b></span>
               <span>Text on cards <b className="font-mono tabular-nums">{ratioCard.toFixed(2)}:1</b></span>
-              <span className={cx("chip font-semibold", worst >= 7 ? "bg-[color-mix(in_srgb,var(--success)_16%,transparent)] text-[var(--success)]" : worst >= 4.5 ? "bg-[color-mix(in_srgb,var(--success)_12%,transparent)] text-[var(--success)]" : "bg-[color-mix(in_srgb,var(--warning)_18%,transparent)]")}>
+              <span className={cx("chip font-semibold", worst >= 7 ? "bg-[color-mix(in_srgb,var(--success)_16%,transparent)]" : worst >= 4.5 ? "bg-[color-mix(in_srgb,var(--success)_12%,transparent)]" : "bg-[color-mix(in_srgb,var(--warning)_18%,transparent)]")}>
                 {worst >= 7 ? "AAA" : worst >= 4.5 ? "AA" : "Below AA"}
               </span>
             </div>
-            {worst < 4.5 && <div className="mt-1 text-muted">Text may be hard to read. WCAG asks for at least 4.5:1 for body text — try a darker text or lighter background (or the reverse in dark mode).</div>}
+            {worst < 4.5 && <div className="mt-1 text-muted">Folio adjusts the text it can, but this pair is hard to read. WCAG asks for at least 4.5:1 for body text — try a darker text or lighter background (or the reverse in dark mode).</div>}
           </div>
         </div>
       </Row>
@@ -356,7 +356,7 @@ function ColorGrid({ items, values, onChange }: { items: { id: string; label: st
         return (
           <div key={it.id} className="flex items-center gap-2 rounded-[var(--radius-sm)] py-1">
             <ColorField compact value={values[it.id]} fallback={it.fallback} onChange={(v) => onChange(it.id, v)}
-              label={<span className="chip font-medium" style={{ background: `color-mix(in srgb, ${c} 15%, transparent)`, color: c }}>{it.label}</span>} />
+              label={<span className="chip font-medium" style={{ background: `color-mix(in srgb, ${c} 15%, transparent)`, color: inkOf(c) }}>{it.label}</span>} />
           </div>
         );
       })}

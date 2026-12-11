@@ -1,4 +1,5 @@
 "use client";
+import { fillOf } from "@/lib/appearance";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -28,7 +29,7 @@ export function ClientsGrid({ clients, mix, timeTracking }: { clients: Row[]; mi
         <div className="seg">
           {[...CLIENT_STATUSES.map((s) => [s.id, s.label]), ["all", "All"]].map(([id, label]) => (
             <button key={id} onClick={() => setStatus(id)} data-on={status === id}>
-              {label} <span className="tabular-nums opacity-60">{id === "all" ? clients.length : clients.filter((c) => c.status === id).length}</span>
+              {label} <span className="tabular-nums">{id === "all" ? clients.length : clients.filter((c) => c.status === id).length}</span>
             </button>
           ))}
         </div>
@@ -43,7 +44,7 @@ export function ClientsGrid({ clients, mix, timeTracking }: { clients: Row[]; mi
             return (
               <Link key={c.id} href={`/clients/${c.id}`} className={cx("flex items-center gap-4 px-4 py-3 transition-colors duration-[var(--dur-fast)] hover:bg-hover", i > 0 && "border-t border-line")}>
                 {c.logo ? <img src={c.logo} alt="" className="h-10 w-10 shrink-0 rounded-[var(--radius)] object-cover" /> : (
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius)] text-[13px] font-bold text-white" style={{ background: c.color }}>{(c.code || c.name.slice(0, 1)).toUpperCase().slice(0, 3)}</span>
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius)] text-[13px] font-bold" style={fillOf(c.color)}>{(c.code || c.name.slice(0, 1)).toUpperCase().slice(0, 3)}</span>
                 )}
                 <div className="min-w-0 flex-[2]">
                   <div className="flex items-center gap-2"><span className="truncate font-semibold">{c.name}</span>{c.kind === "internal" && <span className="chip border border-line text-muted">internal</span>}</div>

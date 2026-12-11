@@ -41,7 +41,7 @@ export function Comments({ targetType, targetId, initial, canComment = true }: {
 function Thread({ root, replies, targetType, targetId, canComment }: { root: CommentRow; replies: CommentRow[]; targetType: "task" | "page"; targetId: string; canComment: boolean }) {
   const [replying, setReplying] = useState(false);
   return (
-    <div className={cx("rounded-lg border border-line p-3", root.resolved_at && "opacity-60")}>
+    <div className={cx("rounded-lg border border-line p-3", root.resolved_at && "bg-subtle")}>
       <CommentItem c={root} canComment={canComment} />
       {replies.map((r) => <div key={r.id} className="mt-3 pl-7"><CommentItem c={r} canComment={canComment} /></div>)}
       {canComment && (replying
@@ -62,7 +62,7 @@ function CommentItem({ c, canComment }: { c: CommentRow; canComment: boolean }) 
         <div className="flex items-center gap-2 text-sm">
           <span className="font-medium">{u?.name ?? "Someone"}</span>
           <span className="text-xs text-faint" title={dateTime(c.created_at, tz)}>{relative(c.created_at, tz)}</span>
-          {c.resolved_at && <span className="text-xs text-[#0f9d58]">Resolved</span>}
+          {c.resolved_at && <span className="text-xs text-[var(--success)]">Resolved</span>}
           <span className="ml-auto opacity-0 group-hover:opacity-100">
             <Popover align="end" trigger={({ toggle }) => <button className="icon-btn" onClick={toggle}><MoreHorizontal size={14} /></button>}>
               {(close) => (

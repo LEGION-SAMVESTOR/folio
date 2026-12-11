@@ -5,6 +5,7 @@ import { Check, X } from "lucide-react";
 import type { User } from "@/lib/types";
 import { isActionError } from "@/lib/safe-action";
 
+import { fillOf } from "@/lib/appearance";
 import { cx } from "@/lib/cx";
 export { cx };
 
@@ -14,8 +15,8 @@ export function Avatar({ user, size = 20, ring = false }: { user?: Pick<User, "n
   return (
     <span
       title={user.name}
-      className={cx("inline-flex shrink-0 select-none items-center justify-center rounded-full font-semibold text-white", ring && "ring-2 ring-[var(--bg)]")}
-      style={{ width: size, height: size, background: user.color, fontSize: Math.max(9, size * 0.42) }}
+      className={cx("inline-flex shrink-0 select-none items-center justify-center rounded-full font-semibold", ring && "ring-2 ring-[var(--bg)]")}
+      style={{ width: size, height: size, ...fillOf(user.color), fontSize: Math.max(9, size * 0.42) }}
     >
       {user.avatar ? <img src={user.avatar} alt="" className="h-full w-full rounded-full object-cover" /> : initials}
     </span>
@@ -163,7 +164,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div className="no-print pointer-events-none fixed bottom-[calc(var(--mobile-bar,0px)+16px)] left-1/2 z-[2000] flex -translate-x-1/2 flex-col items-center gap-2">
         {toasts.map((t) => (
-          <div key={t.id} className={cx("pointer-events-auto rounded-lg px-4 py-2 text-sm shadow-lg", t.kind === "error" ? "bg-[var(--danger)] text-white" : "bg-fg text-bg")}>
+          <div key={t.id} className={cx("pointer-events-auto rounded-lg px-4 py-2 text-sm shadow-lg", t.kind === "error" ? "bg-danger text-[var(--danger-fg)]" : "bg-fg text-bg")}>
             {t.text}
           </div>
         ))}

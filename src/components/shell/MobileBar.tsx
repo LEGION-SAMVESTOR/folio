@@ -17,7 +17,7 @@ export function MobileBar({ unread }: { unread: number }) {
   const item = (href: string, label: string, icon: React.ReactNode, on: boolean, badge = 0) => (
     <Link href={href} aria-current={on ? "page" : undefined} className={cx("relative flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px]", on ? "font-semibold text-accent" : "text-muted")}>
       {icon}{label}
-      {badge > 0 && <span className="absolute left-1/2 top-1 ml-1.5 min-w-4 rounded-full bg-[var(--danger)] px-1 text-center text-[10px] font-semibold leading-4 text-white">{badge > 9 ? "9+" : badge}</span>}
+      {badge > 0 && <span className="absolute left-1/2 top-1 ml-1.5 min-w-4 rounded-full bg-[var(--danger)] px-1 text-center text-[10px] font-semibold leading-4 text-[var(--danger-fg)]">{badge > 9 ? "9+" : badge}</span>}
     </Link>
   );
   return (
@@ -26,7 +26,7 @@ export function MobileBar({ unread }: { unread: number }) {
         {item("/tasks", "My tasks", <CheckSquare size={20} />, path === "/tasks")}
         {item("/checkins", "Check-ins", <ClipboardCheck size={20} />, path.startsWith("/checkins"))}
         <button className="flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium" onClick={() => setAdding(true)}>
-          <span className="flex h-7 w-11 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--accent-fg)]"><Plus size={20} /></span>Add entry
+          <span className="flex h-7 w-11 items-center justify-center rounded-full on-fill bg-accent text-[var(--accent-fg)]"><Plus size={20} /></span>Add entry
         </button>
         {item("/inbox", "Inbox", <Inbox size={20} />, path.startsWith("/inbox"), unread)}
         <button className="flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] text-muted" onClick={() => window.dispatchEvent(new Event("folio-menu"))}><Menu size={20} />Menu</button>

@@ -1,4 +1,5 @@
 "use client";
+import { inkOf } from "@/lib/appearance";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Clock3, History, MoreHorizontal, Pencil, RotateCcw, Trash2 } from "lucide-react";
@@ -108,7 +109,7 @@ function Composer({ taskId, entry, onDone }: { taskId: string; entry?: E; onDone
           {ENTRY_TYPES.map((t) => (
             <button key={t.id} type="button" onClick={() => setType(t.id)}
               className={cx("chip cursor-pointer border", type === t.id ? "border-transparent" : "border-line bg-transparent text-muted")}
-              style={type === t.id ? { background: t.color + "22", color: t.color } : undefined}>
+              style={type === t.id ? { background: t.color + "22", color: inkOf(t.color) } : undefined}>
               {t.label}
             </button>
           ))}
@@ -209,7 +210,7 @@ function RevisionsModal({ entry, onClose }: { entry: E; onClose: () => void }) {
               Before {userMap.get(r.replaced_by)?.name ?? "someone"}'s edit on {dateTime(r.replaced_at, tz)}
               {r.minutes ? ` · ${minutesLabel(r.minutes)}` : ""}
             </div>
-            <div className="rounded-md border border-line bg-subtle p-3 opacity-80"><BlockRenderer json={r.content} /></div>
+            <div className="rounded-md border border-line bg-subtle p-3"><BlockRenderer json={r.content} /></div>
           </div>
         ))}
         <div className="text-xs text-faint">Originally written by {userMap.get(entry.author_id)?.name} on {dateTime(entry.created_at, tz)}.</div>

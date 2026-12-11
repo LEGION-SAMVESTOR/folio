@@ -25,7 +25,7 @@ const SelectCtx = createContext<Select | null>(null);
 
 function Tick({ on, disabled }: { on: boolean; disabled?: boolean }) {
   return (
-    <span className={cx("tick flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[5px] border", on ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]" : "border-line-strong bg-bg", disabled && "opacity-30")}>
+    <span className={cx("tick flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[5px] border", on ? "border-transparent bg-accent text-[var(--accent-fg)]" : "border-control bg-bg", disabled && "opacity-30")}>
       {on && <Check size={12} strokeWidth={3} />}
     </span>
   );
@@ -162,7 +162,7 @@ function DoneBox({ t, editable }: { t: TaskWithMeta; editable: boolean }) {
       onClick={() => changeStatus(t, kind === "done" ? (canReopen ? "in_progress" : statusesForTeam(t.team)[0].id) : "done")}
       className={cx(
         "flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border transition-colors duration-[var(--dur-fast)]",
-        kind === "done" ? "border-[var(--success)] bg-[var(--success)] text-white" : kind === "cancelled" ? "border-line bg-subtle" : "border-line-strong",
+        kind === "done" ? "border-[var(--success)] on-fill bg-[var(--success)] text-[var(--success-fg)]" : kind === "cancelled" ? "border-line bg-subtle" : "border-control",
         editable && kind !== "done" && "hover:border-[var(--success)] hover:bg-[color-mix(in_srgb,var(--success)_12%,transparent)]",
       )}
     >

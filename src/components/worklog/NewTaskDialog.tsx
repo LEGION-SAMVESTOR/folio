@@ -158,7 +158,7 @@ export function NewTaskDialog({ open, onClose, clientId, personal }: { open: boo
               <div className="flex gap-1">
                 {[...teamList.map((t) => t.id as string), ""].map((t) => (
                   <button type="button" key={t || "none"} onClick={() => setTeam(t)}
-                    className={cx("btn h-9 border px-3", team === t ? "border-[var(--accent)] bg-accent-soft font-semibold text-[var(--accent)]" : "border-line text-muted")}>
+                    className={cx("btn h-9 border px-3", team === t ? "border-[var(--accent)] bg-accent-soft font-semibold text-accent" : "border-line text-muted")}>
                     {t || "None"}
                   </button>
                 ))}

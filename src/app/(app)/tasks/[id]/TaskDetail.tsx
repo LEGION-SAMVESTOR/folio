@@ -60,12 +60,12 @@ export function TaskDetail({ task, access, entries, comments, activity, favorite
         {teamList.length > 1 && <TeamChip team={task.team} />}
         <span className="ml-auto flex items-center gap-2">
           <PresenceBar presence={presence} selfId={me.id} />
-          <span className={cx("chip", access.edit ? "bg-subtle text-muted" : "bg-[color-mix(in_srgb,var(--warning)_18%,transparent)] text-[color-mix(in_srgb,var(--warning)_62%,var(--fg))]")}
+          <span className={cx("chip", access.edit ? "bg-subtle text-muted" : "bg-[color-mix(in_srgb,var(--warning)_18%,transparent)] text-fg")}
             title={access.edit ? "You can edit this task" : "Only the creator and assignees can edit. You can still comment."}>
             {!access.edit && <Eye size={12} />}{roleText}
           </span>
           <button className="icon-btn" title="Favorite" onClick={() => run(() => toggleFavorite("task", task.id))}>
-            <Star size={16} className={favorite ? "fill-[#dfab01] text-[#dfab01]" : ""} />
+            <Star size={16} className={favorite ? "fill-[var(--warning)] text-[var(--warning)]" : ""} />
           </button>
           <Popover align="end" trigger={({ toggle }) => <button className="icon-btn" onClick={toggle}><MoreHorizontal size={16} /></button>}>
             {(close) => (

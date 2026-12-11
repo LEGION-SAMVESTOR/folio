@@ -59,7 +59,7 @@ export function CellDisplay({ row, prop, props, relationTitles, compact }: { row
 export function CheckBox({ checked, onChange }: { checked: boolean; onChange?: (v: boolean) => void }) {
   return (
     <button type="button" disabled={!onChange} onClick={(e) => { e.stopPropagation(); onChange?.(!checked); }}
-      className={cx("flex h-4 w-4 items-center justify-center rounded-[3px] border", checked ? "border-accent bg-accent text-white" : "border-line-strong", onChange && "hover:bg-hover")}>
+      className={cx("flex h-4 w-4 items-center justify-center rounded-[3px] border", checked ? "on-fill border-transparent bg-accent text-[var(--accent-fg)]" : "border-control", onChange && "hover:bg-hover")}>
       {checked && <Check size={12} strokeWidth={3} />}
     </button>
   );

@@ -61,7 +61,9 @@ html[data-glass="on"] .menu {
 }
 
 /* ---------- keep text readable over a background ---------- */
-html:not([data-bg="none"]) .app-main { background: color-mix(in srgb, var(--bg) 54%, transparent); }
+html:not([data-bg="none"]) .app-main { background: color-mix(in srgb, var(--bg) 64%, transparent); }
+/* pictures and colour washes are busier than stars, so they sit further back */
+html:is([data-bg="image"], [data-bg="gradient"], [data-bg="aurora"]) .app-main { background: color-mix(in srgb, var(--bg) 78%, transparent); }
 
 /* ============================================================
    BACKGROUND LAYERS — fixed, behind everything, never clickable

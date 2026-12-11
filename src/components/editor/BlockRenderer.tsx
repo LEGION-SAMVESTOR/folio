@@ -3,6 +3,7 @@
 // where mounting a full editor per item would be slow).
 import { Fragment, useState, type CSSProperties, type ReactNode } from "react";
 import { ChevronRight, FileIcon } from "lucide-react";
+import { inkOf } from "@/lib/appearance";
 
 const COLORS: Record<string, string> = {
   gray: "#9b9a97", brown: "#64473a", red: "#e03e3e", orange: "#d9730d", yellow: "#dfab01", green: "#0f7b6c", blue: "#0b6e99", purple: "#6940a5", pink: "#ad1a72",
@@ -37,17 +38,17 @@ function Styled({ text, styles = {} }: { text: string; styles?: Record<string, a
   if (styles.italic) st.fontStyle = "italic";
   const deco = [styles.underline && "underline", styles.strike && "line-through"].filter(Boolean).join(" ");
   if (deco) st.textDecoration = deco;
-  if (styles.textColor && styles.textColor !== "default") st.color = COLORS[styles.textColor];
+  if (styles.textColor && styles.textColor !== "default") st.color = inkOf(COLORS[styles.textColor] ?? "currentColor");
   if (styles.backgroundColor && styles.backgroundColor !== "default") st.background = BG[styles.backgroundColor];
   const parts = text.split("\n");
   const node = parts.map((p, i) => <Fragment key={i}>{i > 0 && <br />}{p}</Fragment>);
-  if (styles.code) return <code className="rounded bg-subtle px-1 py-0.5 font-mono text-[0.85em] text-[#eb5757]" style={st}>{node}</code>;
+  if (styles.code) return <code className="rounded bg-subtle px-1 py-0.5 font-mono text-[0.85em] text-[var(--danger)]" style={st}>{node}</code>;
   return <span style={st}>{node}</span>;
 }
 
 function blockStyle(props: any): CSSProperties {
   const st: CSSProperties = {};
-  if (props?.textColor && props.textColor !== "default") st.color = COLORS[props.textColor];
+  if (props?.textColor && props.textColor !== "default") st.color = inkOf(COLORS[props.textColor] ?? "currentColor");
   if (props?.backgroundColor && props.backgroundColor !== "default") st.background = BG[props.backgroundColor];
   if (props?.textAlignment && props.textAlignment !== "left") st.textAlign = props.textAlignment;
   return st;
@@ -82,7 +83,7 @@ function Block({ b, index, siblings }: { b: any; index: number; siblings: any[] 
     case "checkListItem":
       return (
         <div className="flex gap-2" style={st}>
-          <span className={`mt-[3px] flex h-4 w-4 shrink-0 items-center justify-center rounded-[3px] border ${b.props?.checked ? "border-accent bg-accent text-white" : "border-line-strong"}`}>
+          <span className={`mt-[3px] flex h-4 w-4 shrink-0 items-center justify-center rounded-[3px] border ${b.props?.checked ? "on-fill border-transparent bg-accent text-[var(--accent-fg)]" : "border-control"}`}>
             {b.props?.checked && <svg width="10" height="10" viewBox="0 0 12 12"><path d="M2 6l3 3 5-6" stroke="currentColor" strokeWidth="2" fill="none" /></svg>}
           </span>
           <div className={`min-w-0 flex-1 ${b.props?.checked ? "text-muted line-through" : ""}`}>{content}{kids}</div>

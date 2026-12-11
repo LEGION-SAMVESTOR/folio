@@ -4,6 +4,7 @@ import { getDefaultReactSlashMenuItems, SuggestionMenuController, type DefaultRe
 import { Briefcase, CalendarDays, CheckSquare, FileText, MessageSquareWarning } from "lucide-react";
 import type { FolioEditor } from "./schema";
 import { useSession } from "../session";
+import { fillOf } from "@/lib/appearance";
 import { dayKey, dayLabel, addDays } from "@/lib/time";
 
 export async function uploadFile(file: File): Promise<string> {
@@ -39,7 +40,7 @@ export function EditorMenus({ editor }: { editor: FolioEditor }) {
         getItems={async (q) => {
           const people: DefaultReactSuggestionItem[] = users.filter((u) => u.active && u.name.toLowerCase().includes(q.toLowerCase())).slice(0, 6).map((u) => ({
             title: u.name, group: "People",
-            icon: <span className="inline-flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-semibold text-white" style={{ background: u.color }}>{u.name[0]}</span>,
+            icon: <span className="inline-flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-semibold" style={fillOf(u.color)}>{u.name[0]}</span>,
             onItemClick: () => editor.insertInlineContent([{ type: "mention", props: { userId: u.id, name: u.name } } as any, " "]),
           }));
           const today = dayKey(Date.now(), tz);

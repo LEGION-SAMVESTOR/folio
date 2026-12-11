@@ -18,12 +18,20 @@
   --bg-elevated: #ffffff;
   --bg-card: #ffffff;
   --fg: #23211d;
-  --fg-muted: rgba(35, 33, 29, 0.64);
-  --fg-faint: rgba(35, 33, 29, 0.42);
+  --fg-muted: #57554f;
+  --fg-faint: #6b6862;
   --border: rgba(35, 33, 29, 0.1);
   --border-strong: rgba(35, 33, 29, 0.18);
   --accent: #d9622b;
+  --accent-ink: #a8481c;
+  --accent-fill: #c05526;
+  --accent-fill-hover: #a54920;
   --accent-fg: #ffffff;
+  --danger-fg: #ffffff;
+  --success-fg: #ffffff;
+  --control: #8e8c89;
+  --ink-lo: 0;
+  --ink-hi: 0.45;
   --accent-soft: color-mix(in srgb, var(--accent) 13%, transparent);
   --danger: #c8412f;
   --success: #1f9d55;
@@ -73,12 +81,20 @@
   --bg-elevated: #20242b;
   --bg-card: #1a1d23;
   --fg: #e9e6e0;
-  --fg-muted: rgba(233, 230, 224, 0.6);
-  --fg-faint: rgba(233, 230, 224, 0.38);
+  --fg-muted: #b0aeaa;
+  --fg-faint: #9c9a97;
   --border: rgba(255, 255, 255, 0.075);
   --border-strong: rgba(255, 255, 255, 0.14);
   --accent: #f08a4b;
+  --accent-ink: #f08a4b;
+  --accent-fill: #f08a4b;
+  --accent-fill-hover: #f29b65;
   --accent-fg: #1a0f08;
+  --danger-fg: #14120f;
+  --success-fg: #14120f;
+  --control: #777a80;
+  --ink-lo: 0.8;
+  --ink-hi: 1;
   --danger: #ef6a55;
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, calc(0.3 * var(--shadow-strength)));
   --shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 4px 10px rgba(0, 0, 0, calc(0.35 * var(--shadow-strength))), 0 14px 32px rgba(0, 0, 0, calc(0.45 * var(--shadow-strength)));
@@ -101,6 +117,10 @@
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
   --color-danger: var(--danger);
+  /* the accent as text and as a solid fill are tuned separately so both stay readable */
+  --text-color-accent: var(--accent-ink);
+  --background-color-accent: var(--accent-fill);
+  --border-color-control: var(--control);
   --font-sans: var(--font-body);
   --font-serif: var(--font-display);
   --font-mono: var(--font-code);
@@ -134,8 +154,8 @@ h1, h2, h3, .font-display { font-family: var(--font-display); font-optical-sizin
 .btn:focus-visible, .icon-btn:focus-visible, .seg > *:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .btn:hover { background: var(--bg-hover); }
 .btn:disabled { opacity: 0.5; cursor: default; }
-.btn-primary { background: var(--accent); color: var(--accent-fg); font-weight: 500; }
-.btn-primary:hover { background: color-mix(in srgb, var(--accent) 88%, black); }
+.btn-primary { background: var(--accent-fill); color: var(--accent-fg); font-weight: 500; }
+.btn-primary:hover { background: var(--accent-fill-hover); }
 .btn-outline { border: 1px solid var(--border-strong); }
 .btn-danger { color: var(--danger); }
 .btn-danger:hover { background: rgba(224, 62, 62, 0.08); }
@@ -143,10 +163,11 @@ h1, h2, h3, .font-display { font-family: var(--font-display); font-optical-sizin
 .icon-btn:hover { background: var(--bg-hover); color: var(--fg); }
 
 .input {
-  height: 30px; width: 100%; padding: 0 8px; border-radius: var(--radius-sm); border: 1px solid var(--border-strong);
+  height: 30px; width: 100%; padding: 0 8px; border-radius: var(--radius-sm); border: 1px solid var(--control);
   background: var(--bg-subtle); outline: none; font-size: 14px; color: var(--fg);
 }
 .input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); background: var(--bg); }
+.input::placeholder { color: var(--fg-faint); opacity: 1; }
 textarea.input { height: auto; padding: 6px 8px; }
 select.input {
   appearance: none; padding-right: 26px; cursor: pointer; text-overflow: ellipsis;
@@ -187,7 +208,7 @@ input[type="checkbox"] { accent-color: var(--accent); }
 main:has(~ .task-panel) .page-shell { padding-inline: 24px; }
 /* one left edge for every screen */
 .page-shell { width: 100%; max-width: 1320px; margin-inline: auto; padding: 28px 40px 96px; }
-.bn-container[data-color-scheme] { --bn-colors-editor-background: transparent; }
+html .bn-container[data-color-scheme][data-color-scheme] { --bn-colors-editor-background: transparent; --bn-colors-editor-text: var(--fg); --bn-colors-side-menu: var(--fg-faint); }
 .folio-serif .bn-editor { font-family: var(--font-serif); }
 .folio-mono .bn-editor { font-family: var(--font-mono); }
 .folio-small .bn-editor { font-size: 14px; }

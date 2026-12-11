@@ -54,8 +54,8 @@ export type DatabaseData = {
 };
 
 export const OPTION_COLORS: Record<string, { bg: string; fg: string }> = {
-  default: { bg: "rgba(206,205,202,0.5)", fg: "inherit" },
-  gray: { bg: "rgba(155,154,151,0.3)", fg: "inherit" },
+  default: { bg: "color-mix(in srgb, var(--fg) 13%, transparent)", fg: "inherit" },
+  gray: { bg: "color-mix(in srgb, var(--fg) 18%, transparent)", fg: "inherit" },
   brown: { bg: "rgba(140,46,0,0.2)", fg: "inherit" },
   orange: { bg: "rgba(245,93,0,0.2)", fg: "inherit" },
   yellow: { bg: "rgba(233,168,0,0.25)", fg: "inherit" },

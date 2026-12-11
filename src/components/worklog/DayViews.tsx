@@ -133,7 +133,7 @@ export function Heatmap({ month, counts, minutes, selected, base, query = "" }: 
       <div className="mb-2 flex items-center justify-between text-sm">
         <Link href={`${base}/${prev}-01${query}`} className="icon-btn" aria-label="Previous month"><ChevronLeft size={14} /></Link>
         <span className="font-medium">{monthLabel(month)}</span>
-        {next <= today.slice(0, 7) ? <Link href={`${base}/${next}-01${query}`} className="icon-btn" aria-label="Next month"><ChevronRight size={14} /></Link> : <span className="icon-btn opacity-30" aria-hidden><ChevronRight size={14} /></span>}
+        {next <= today.slice(0, 7) ? <Link href={`${base}/${next}-01${query}`} className="icon-btn" aria-label="Next month"><ChevronRight size={14} /></Link> : <span className="icon-btn opacity-40" aria-hidden><ChevronRight size={14} /></span>}
       </div>
       <div className="grid grid-cols-7 gap-1 text-center text-[11px] text-muted">
         {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => <div key={i}>{d}</div>)}
@@ -141,14 +141,14 @@ export function Heatmap({ month, counts, minutes, selected, base, query = "" }: 
         {days.map((d) => {
           const n = counts[d] ?? 0;
           const future = d > today;
-          const heat = n ? Math.round(20 + 62 * (n / max)) : 0;
+          const heat = n ? Math.round(14 + 26 * (n / max)) : 0;
           const m = minutes?.[d];
           return future ? (
-            <div key={d} className="flex aspect-square items-center justify-center rounded text-[12px] text-faint opacity-60">{Number(d.slice(8))}</div>
+            <div key={d} className="flex aspect-square items-center justify-center rounded text-[12px] text-faint">{Number(d.slice(8))}</div>
           ) : (
             <Link key={d} href={`${base}/${d}${query}`} title={`${dayLabel(d, tz)}: ${n} ${n === 1 ? "action" : "actions"}${m ? ` · ${minutesLabel(m)}` : ""}`}
               className={cx("flex aspect-square items-center justify-center rounded text-[12px] tabular-nums hover:ring-1 hover:ring-[var(--border-strong)]", d === selected && "ring-2 ring-[var(--fg)]", d === today && "font-bold")}
-              style={{ background: n ? `color-mix(in oklab, var(--accent) ${heat}%, var(--bg-subtle))` : "var(--bg-subtle)", color: heat > 55 ? "var(--accent-fg)" : undefined }}>
+              style={{ background: n ? `color-mix(in oklab, var(--accent) ${heat}%, var(--bg-subtle))` : "var(--bg-subtle)", color: "var(--fg)", fontWeight: n ? 600 : undefined }}>
               {Number(d.slice(8))}
             </Link>
           );

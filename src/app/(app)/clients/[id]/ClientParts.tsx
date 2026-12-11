@@ -1,4 +1,5 @@
 "use client";
+import { fillOf } from "@/lib/appearance";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { Star } from "lucide-react";
@@ -17,7 +18,7 @@ export function ClientHeader({ client, stats, favorite, actions }: { client: Cli
   return (
     <div className="flex flex-wrap items-start gap-4">
       {client.logo ? <img src={client.logo} alt="" className="h-14 w-14 rounded-xl object-cover" /> : (
-        <span className="flex h-14 w-14 items-center justify-center rounded-xl text-2xl font-bold text-white" style={{ background: client.color }}>{client.name.slice(0, 1).toUpperCase()}</span>
+        <span className="flex h-14 w-14 items-center justify-center rounded-xl text-2xl font-bold" style={fillOf(client.color)}>{client.name.slice(0, 1).toUpperCase()}</span>
       )}
       <div className="min-w-0 flex-1">
         <input className="w-full bg-transparent font-display text-[26px] font-bold leading-tight outline-none" value={name} onChange={(e) => setName(e.target.value)}
@@ -32,7 +33,7 @@ export function ClientHeader({ client, stats, favorite, actions }: { client: Cli
         </div>
       </div>
       <div className="no-print flex items-center gap-2">
-        <button className="icon-btn" title="Favorite" onClick={() => run(() => toggleFavorite("client", client.id))}><Star size={16} className={favorite ? "fill-[#f5b301] text-[#f5b301]" : ""} /></button>
+        <button className="icon-btn" title="Favorite" onClick={() => run(() => toggleFavorite("client", client.id))}><Star size={16} className={favorite ? "fill-[var(--warning)] text-[var(--warning)]" : ""} /></button>
         {actions}
       </div>
     </div>

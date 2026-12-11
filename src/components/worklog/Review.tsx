@@ -128,9 +128,9 @@ export function ReviewStrip({ config, people }: { config: ReviewConfig; people: 
       </div>
       <div className="flex items-center gap-1.5">
         {people.map((p) => (
-          <span key={p.id} className={cx("relative", !p.confirmedAt && "opacity-40")} title={`${userMap.get(p.id)?.name}: ${p.confirmedAt ? `confirmed at ${timeOfDay(p.confirmedAt, tz)}` : "not confirmed yet"}`}>
+          <span key={p.id} className={cx("relative", !p.confirmedAt && "grayscale")} title={`${userMap.get(p.id)?.name}: ${p.confirmedAt ? `confirmed at ${timeOfDay(p.confirmedAt, tz)}` : "not confirmed yet"}`}>
             <Avatar user={userMap.get(p.id)} size={28} />
-            {p.confirmedAt && <span className="absolute -bottom-0.5 -right-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[var(--success)] text-white"><Check size={9} strokeWidth={4} /></span>}
+            {p.confirmedAt && <span className="absolute -bottom-0.5 -right-0.5 flex h-3.5 w-3.5 items-center justify-center on-fill rounded-full bg-[var(--success)] text-[var(--success-fg)]"><Check size={9} strokeWidth={4} /></span>}
           </span>
         ))}
       </div>

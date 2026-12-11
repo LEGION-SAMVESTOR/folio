@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  CSS_LIMIT, DEFAULT_PREFS, PRESETS, cleanCss, cleanImageUrl, contrastRatio, mergePrefs, prefsToCss, prefsToDataAttrs, readableOn, resolvePalette, sanitizePrefs,
+  CSS_LIMIT, DEFAULT_PREFS, PRESETS, cleanCss, cleanImageUrl, contrastRatio, ensureContrast, mergePrefs, prefsToCss, prefsToDataAttrs, readableOn, resolvePalette, sanitizePrefs,
 } from "@/lib/appearance";
 
 /** Pull one declaration out of the first block that matches `selector`. */
@@ -37,6 +37,34 @@ describe("contrastRatio", () => {
   });
 });
 
+describe("readable colours", () => {
+  const SURFACES = ["--bg", "--bg-sidebar", "--bg-subtle", "--bg-elevated", "--bg-card"];
+  const accents = [undefined, "#ff0000", "#ffff00", "#0000ff", "#00ff00", "#000000", "#ffffff", "#808080", "#5a1f7a"];
+  for (const p of PRESETS) for (const accent of accents) {
+    it(`${p.name} with accent ${accent ?? "default"}`, () => {
+      const css = prefsToCss({ theme: { [p.scheme]: p.id }, colors: { [p.scheme]: accent ? { accent } : {} } }, p.scheme);
+      const v = (k: string) => decl(css, "html:root", k)!;
+      for (const s of SURFACES) {
+        expect(contrastRatio(v("--fg"), v(s)), `text on ${s}`).toBeGreaterThanOrEqual(7);
+        for (const t of ["--fg-muted", "--fg-faint", "--accent-ink", "--danger", "--success", "--warning"])
+          expect(contrastRatio(v(t), v(s)), `${t} on ${s}`).toBeGreaterThanOrEqual(4.5);
+        for (const t of ["--control", "--accent"]) expect(contrastRatio(v(t), v(s)), `${t} on ${s}`).toBeGreaterThanOrEqual(3);
+      }
+      for (const k of ["accent-fill", "danger", "success"]) expect(contrastRatio(v(`--${k}`), v(k === "accent-fill" ? "--accent-fg" : `--${k}-fg`)), k).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(v("--accent-fill-hover"), v("--accent-fg"))).toBeGreaterThanOrEqual(4.5);
+      // secondary text stays in order: main, muted, hint
+      expect(contrastRatio(v("--fg"), v("--bg"))).toBeGreaterThanOrEqual(contrastRatio(v("--fg-muted"), v("--bg")));
+      expect(contrastRatio(v("--fg-muted"), v("--bg"))).toBeGreaterThanOrEqual(contrastRatio(v("--fg-faint"), v("--bg")));
+    });
+  }
+  it("rescues a custom background that fights the preset's text", () => {
+    const css = prefsToCss({ colors: { light: { bg: "#222222", sidebar: "#1c1c1c", card: "#2a2a2a" } } }, "light");
+    expect(contrastRatio(decl(css, "html:root", "--fg")!, "#222222")).toBeGreaterThanOrEqual(7);
+    expect(contrastRatio(decl(css, "html:root", "--fg-faint")!, "#2a2a2a")).toBeGreaterThanOrEqual(4.5);
+  });
+  it("leaves a colour alone when it already reads", () => expect(ensureContrast("#000000", ["#ffffff"], 7)).toBe("#000000"));
+});
+
 describe("prefsToCss — presets", () => {
   it("defaults render Paper on html:root and Midnight Ink on html.dark", () => {
     const css = prefsToCss(DEFAULT_PREFS);
@@ -67,7 +95,7 @@ describe("prefsToCss — presets", () => {
 describe("prefsToCss — overrides", () => {
   it("colour overrides apply per scheme and accent text is computed for contrast", () => {
     const css = prefsToCss({ colors: { light: { accent: "#FFD43B", bg: "#ffffff" }, dark: {} } });
-    expect(decl(css, "html:root", "--accent")).toBe("#ffd43b");
+    expect(decl(css, "html:root", "--accent-fill")).toBe("#ffd43b");
     expect(decl(css, "html:root", "--accent-fg")).toBe("#14120f");
     expect(decl(css, "html:root", "--bg")).toBe("#ffffff");
     expect(decl(css, "html.dark", "--accent")).toBe("#f08a4b");
@@ -94,7 +122,7 @@ describe("prefsToCss — overrides", () => {
     const css = prefsToCss({ icons: { stroke: 1.5, size: 120, color: "accent" } });
     expect(css).toContain("svg.lucide { stroke-width: var(--icon-stroke); }");
     expect(css).toContain("zoom: var(--icon-scale)");
-    expect(decl(css, "html:root", "--icon-color")).toContain("var(--accent)");
+    expect(decl(css, "html:root", "--icon-color")).toBe("var(--accent-icon)");
   });
   it("glass sets --glass and --panel-blur", () => {
     const css = prefsToCss({ background: { glass: true, glassBlur: 20, glassOpacity: 60 } });

@@ -91,14 +91,14 @@ export function PageView({ page, level, crumbs, childPages, comments, backlinks,
           ))}
           {page.locked ? <span className="chip ml-2 bg-subtle text-muted"><Lock size={11} />Locked</span> : null}
           {level === "view" && <span className="chip ml-2 bg-subtle text-muted">View only</span>}
-          {verified ? <span className="chip ml-2 bg-[rgba(15,157,88,0.15)] text-[#0f9d58]"><BadgeCheck size={12} />Verified</span> : null}
+          {verified ? <span className="chip ml-2 bg-[color-mix(in_srgb,var(--success)_15%,transparent)] text-[var(--success)]"><BadgeCheck size={12} />Verified</span> : null}
         </nav>
         <PresenceBar presence={presence} selfId={me.id} />
         <span className="hidden text-xs text-faint md:inline">Edited {relative(page.updated_at, tz)}</span>
         {canFull && <ShareMenu page={page} />}
         <button className="icon-btn" title="Version history" onClick={() => setHistoryOpen(true)}><History size={16} /></button>
         <button className="icon-btn" title={favorite ? "Remove from favorites" : "Add to favorites"} onClick={() => run(() => toggleFavorite("page", page.id))}>
-          <Star size={16} className={favorite ? "fill-[#f5b301] text-[#f5b301]" : ""} />
+          <Star size={16} className={favorite ? "fill-[var(--warning)] text-[var(--warning)]" : ""} />
         </button>
         <Popover width={260} align="end" trigger={({ toggle }) => <button className="icon-btn" onClick={toggle}><MoreHorizontal size={16} /></button>}>
           {(close) => (

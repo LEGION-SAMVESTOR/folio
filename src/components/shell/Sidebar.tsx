@@ -230,7 +230,7 @@ function Badge({ n, rail }: { n: number; rail: boolean }) {
   if (!n) return null;
   return rail
     ? <span className="absolute right-1.5 top-1 h-2 w-2 rounded-full bg-[var(--danger)] ring-2 ring-[var(--bg-sidebar)]" />
-    : <span className="rounded-full bg-[var(--danger)] px-1.5 text-[11px] font-semibold text-white">{n}</span>;
+    : <span className="rounded-full bg-[var(--danger)] px-1.5 text-[11px] font-semibold text-[var(--danger-fg)]">{n}</span>;
 }
 
 function NavLink({ href, icon, children, badge = 0, exact }: { href: string; icon: ReactNode; children: ReactNode; badge?: number; exact?: boolean }) {
@@ -346,7 +346,7 @@ function TreeItem({ page, childMap, depth }: { page: TreePage; childMap: Map<str
       >
         {drop === "before" && <div className="absolute inset-x-1 -top-px h-0.5 rounded bg-accent" />}
         <button className="icon-btn h-5 w-5 shrink-0" onClick={() => setOpenPersist(!open)}>
-          <ChevronRight size={13} className={cx("transition-transform", open && "rotate-90", !kids.length && "opacity-40")} />
+          <ChevronRight size={13} className={cx("transition-transform", open && "rotate-90")} />
         </button>
         <Link href={`/p/${page.id}`} className="flex min-w-0 flex-1 items-center gap-1.5">
           <span className="flex w-5 shrink-0 justify-center text-[15px]">{page.icon || (page.kind === "database" ? <Database size={15} /> : <FileText size={15} />)}</span>

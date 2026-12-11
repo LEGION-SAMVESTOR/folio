@@ -51,7 +51,7 @@ export const Mention = createReactInlineContentSpec(
   { type: "mention", propSchema: { userId: { default: "" }, name: { default: "" } }, content: "none" },
   {
     render: ({ inlineContent }) => (
-      <span className="folio-mention" data-user={inlineContent.props.userId} style={{ color: "var(--accent)", fontWeight: 500 }}>
+      <span className="folio-mention" data-user={inlineContent.props.userId} style={{ color: "var(--accent-ink)", fontWeight: 500 }}>
         @{inlineContent.props.name}
       </span>
     ),

@@ -59,7 +59,7 @@ export function CheckinsView(p: {
           {p.day < p.today && <Link className="icon-btn h-8 w-8" href={href({ day: addDays(p.day, 1) })} title="Next day"><ChevronRight size={16} /></Link>}
           {p.day !== p.today && <Link className="btn h-8" href={href({ day: p.today })}>Today</Link>}
         </div>
-        <span className="font-display text-[length:var(--text-lg)] text-muted">{dayLabel(p.day, tz)}{p.isMonday && <span className="ml-2 text-[var(--accent)]">· weekly check-in day</span>}</span>
+        <span className="font-display text-[length:var(--text-lg)] text-muted">{dayLabel(p.day, tz)}{p.isMonday && <span className="ml-2 text-accent">· weekly check-in day</span>}</span>
       </div>
 
       {p.people && <ReviewStrip config={p.review} people={p.people} />}
@@ -77,7 +77,7 @@ export function CheckinsView(p: {
           <div className="panel relative overflow-hidden rounded-[var(--radius-lg)] border border-line bg-card shadow-[var(--shadow-sm)]">
             <div className="flex items-center gap-2 border-b border-line px-5 py-2 text-xs text-muted">
               {p.teams.length > 1 && <TeamChip team={p.team} />} <span className="min-w-0 truncate" title={FORMATS.find((f) => f.id === p.tab)?.hint}>{FORMATS.find((f) => f.id === p.tab)?.hint}</span>
-              {p.tab === "daily" && p.isMonday && <span className="ml-auto text-[var(--accent)]">Weekly section included</span>}
+              {p.tab === "daily" && p.isMonday && <span className="ml-auto text-accent">Weekly section included</span>}
             </div>
             <pre className="checkin-text max-h-[70vh] overflow-auto whitespace-pre-wrap px-5 py-4 font-[family-name:var(--font-body)] text-[14px] leading-[1.7]">{text}</pre>
           </div>
@@ -283,14 +283,14 @@ function DailyTasks({ templates }: { templates: Tpl[] }) {
           const cl = clientMap.get(t.client_id);
           const who: string[] = JSON.parse(t.assignees || "[]");
           return (
-            <div key={t.id} className={cx("flex flex-wrap items-center gap-3 border-b border-line px-4 py-2 text-sm last:border-b-0", !t.active && "opacity-50")}>
+            <div key={t.id} className={cx("flex flex-wrap items-center gap-3 border-b border-line px-4 py-2 text-sm last:border-b-0", !t.active && "text-muted")}>
               <TeamChip team={t.team} />
               {cl && <ClientChip short name={cl.name} color={cl.color} code={cl.code} kind={cl.kind} />}
               <span className="min-w-0 flex-1 truncate font-medium">{t.title}{t.kind === "conversion" && <span className="ml-2 text-xs font-normal text-muted">conversion</span>}</span>
               <span className="flex gap-0.5">{WEEK.map(([d, l], i) => (
                 <button key={i} disabled={!canEdit(t)} onClick={() => run(() => saveTemplate({ id: t.id, team: t.team, clientId: t.client_id, title: t.title, kind: t.kind, assignees: who,
                   weekdays: t.weekdays.includes(d) ? t.weekdays.replace(d, "") : t.weekdays + d, active: !!t.active }))}
-                  className={cx("h-6 w-6 rounded-full text-[11px] font-semibold", t.weekdays.includes(d) ? "bg-accent-soft text-[var(--accent)]" : "text-faint hover:bg-hover")}>{l}</button>
+                  className={cx("h-6 w-6 rounded-full text-[11px] font-semibold", t.weekdays.includes(d) ? "bg-accent-soft text-accent" : "text-faint hover:bg-hover")}>{l}</button>
               ))}</span>
               <span className="flex -space-x-1">{who.map((u) => <Avatar key={u} user={userMap.get(u)} size={20} ring />)}</span>
               <span className="w-24 text-right text-xs text-faint">{t.last_day ? `last ${t.last_day.slice(5)}` : "not yet run"}</span>

@@ -1,5 +1,6 @@
 "use client";
 import { ENTRY_TYPES, PRIORITIES } from "@/lib/types";
+import { inkOf as ink } from "@/lib/appearance";
 import { taskAge } from "@/lib/taskage";
 import { useSession } from "../session";
 import { cx } from "../ui";
@@ -9,8 +10,6 @@ const tint = (hex: string, a = 0.14) => {
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 };
-/** The colour as readable text: pulled toward the page's own text colour, so it holds up on any theme. */
-const ink = (c: string) => `color-mix(in oklab, ${c} 58%, var(--fg))`;
 /** Personal colour override (set by appearance settings) with the shared colour as fallback. */
 const personal = (kind: string, id: string, fallback: string) => `var(--${kind}-${id}, ${fallback})`;
 
@@ -61,7 +60,7 @@ export function ClientChip({ name, color, code, kind, logo, className, short }: 
         : <span className="client-badge-letter h-2 w-2 shrink-0 rounded-sm" style={{ background: color }} />}
       {code && !short && <span className="font-semibold">{code}</span>}
       <span className="truncate">{label}</span>
-      {kind === "internal" && !short && <span className="ml-0.5 rounded-sm border border-current px-1 text-[10px] uppercase leading-[14px] opacity-70">internal</span>}
+      {kind === "internal" && !short && <span className="ml-0.5 rounded-sm border border-current px-1 text-[10px] uppercase leading-[14px]">internal</span>}
     </span>
   );
 }
@@ -72,7 +71,7 @@ export function AgeChip({ task, className }: { task: { status: string; status_ch
   const def = status(task.status);
   const a = taskAge(task, def.kind, tz);
   if (!a) return null;
-  const c = a.level === "red" ? "var(--danger)" : a.level === "amber" ? "color-mix(in srgb, var(--warning) 62%, var(--fg))" : "var(--fg-muted)";
+  const c = a.level === "red" ? ink("var(--danger)") : a.level === "amber" ? ink("var(--warning)") : "var(--fg-muted)";
   return (
     <span className={cx("chip age-chip tabular-nums", className)} data-age={a.level} title={`${def.label} for ${a.days} ${a.days === 1 ? "day" : "days"}`}
       style={{ color: c, background: a.level === "fresh" ? "var(--bg-subtle)" : a.level === "red" ? "color-mix(in srgb, var(--danger) 12%, transparent)" : "color-mix(in srgb, var(--warning) 18%, transparent)" }}>
@@ -81,4 +80,4 @@ export function AgeChip({ task, className }: { task: { status: string; status_ch
   );
 }
 
-export { tint };
+export { ink, tint };

@@ -294,6 +294,70 @@ export function contrastRatio(a: string, b: string): number {
 /** Text colour (near-white or near-black) that reads best on the given background. */
 export const readableOn = (bg: string) => (contrastRatio(bg, "#ffffff") >= contrastRatio(bg, "#14120f") ? "#ffffff" : "#14120f");
 
+/** a → b by t (0–1), in plain RGB. */
+export function mixHex(a: string, b: string, t: number): string {
+  const x = hexToRgb(a) ?? [0, 0, 0], y = hexToRgb(b) ?? [0, 0, 0];
+  return "#" + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, "0")).join("");
+}
+const worstOn = (c: string, surfaces: string[]) => Math.min(...surfaces.map((s) => contrastRatio(c, s)));
+/**
+ * The colour itself if it already reads on every surface, otherwise the closest lighter or darker
+ * version that does. When nothing can (surfaces both very light and very dark), the best available.
+ */
+export function ensureContrast(color: string, surfaces: string[], target: number): string {
+  if (worstOn(color, surfaces) >= target) return color;
+  const pole = worstOn("#ffffff", surfaces) >= worstOn("#000000", surfaces) ? "#ffffff" : "#000000";
+  for (let t = 0.04; t < 1; t += 0.04) {
+    const c = mixHex(color, pole, t);
+    if (worstOn(c, surfaces) >= target) return c;
+  }
+  return pole;
+}
+/** Any colour as text on a tint of itself: keeps the hue, moves lightness into the theme's readable range. */
+export const inkOf = (c: string) => `oklch(from ${c} clamp(var(--ink-lo), l, var(--ink-hi)) min(c, 0.15) h)`;
+/** A colour as a solid background with text on it: white where it suits (darkening a touch if needed), else black. */
+export function fillOf(hex: string): { background: string; color: string } {
+  if (!isHex(hex) || contrastRatio(hex, "#ffffff") < 3) return { background: hex, color: readableOn(hex) };
+  let c = hex;
+  for (let t = 0.02; contrastRatio(c, "#ffffff") < 4.6; t += 0.02) c = mixHex(hex, "#000000", t);
+  return { background: c, color: "#ffffff" };
+}
+/** Readable text and signal colours for a palette, checked against every surface text can sit on. */
+export function readableTones(p: Palette, scheme: Scheme, surfaces: string[]) {
+  const k = p.contrast ?? 1;
+  const fg = ensureContrast(p.fg, surfaces, 7);
+  // rows darken or lighten a little on hover and when selected; text has to survive that too
+  const touched = [...surfaces, ...surfaces.map((s) => mixHex(s, fg, 0.1 * k))];
+  const strength = (n: number) => 1 - (1 - n) / k;
+  const tone = (n: number, target: number) => ensureContrast(mixHex(p.bg, fg, strength(n)), touched, target);
+  // 20% tints (chips) sit between a surface and a mid colour
+  const lums = surfaces.map(luminance);
+  const lightPage = luminance(p.bg) > 0.18;
+  const ground = lightPage ? surfaces[lums.indexOf(Math.min(...lums))] : surfaces[lums.indexOf(Math.max(...lums))];
+  const tinted = luminance(mixHex(ground, lightPage ? "#707070" : "#b0b0b0", 0.22));
+  const want = k > 1 ? 7.5 : 5.8;
+  const need = lightPage ? (tinted + 0.05) / want - 0.05 : (tinted + 0.05) * want - 0.05;
+  const edge = Math.cbrt(Math.min(0.9, Math.max(0.005, need))).toFixed(3);
+  const { background: fill, color: onFill } = fillOf(p.accent);
+  return {
+    fg,
+    muted: tone(scheme === "dark" ? 0.7 : 0.72, 5.5),
+    faint: tone(0.52, 4.6),
+    control: ensureContrast(mixHex(p.bg, fg, 0.3), surfaces, 3.1),
+    accent: ensureContrast(p.accent, surfaces, 3),
+    accentInk: ensureContrast(p.accent, surfaces, 4.5),
+    accentIcon: ensureContrast(p.accent, touched, 3.1),
+    accentFill: fill,
+    accentFillHover: mixHex(fill, onFill === "#ffffff" ? "#000000" : "#ffffff", 0.14),
+    accentFg: onFill,
+    danger: ensureContrast(p.danger, surfaces, 4.6),
+    success: ensureContrast(p.success, surfaces, 4.6),
+    warning: ensureContrast(p.warning, surfaces, 4.6),
+    inkLo: lightPage ? "0" : edge,
+    inkHi: lightPage ? edge : "1",
+  };
+}
+
 /** The resolved palette for a scheme: preset + personal overrides. */
 export function resolvePalette(prefs: Prefs, scheme: Scheme): Palette {
   const base = presetById(scheme === "dark" ? prefs.theme.dark : prefs.theme.light, scheme).palette;
@@ -311,12 +375,11 @@ function schemeVars(prefs: Prefs, scheme: Scheme): string {
   const o = prefs.colors[scheme];
   const k = p.contrast ?? 1;
   const pct = (n: number) => `${Math.min(100, Math.round(n * k * 10) / 10)}%`;
-  // text tints move toward full strength rather than multiplying past it
-  const pctText = (n: number) => `${Math.round((100 - (100 - n) / k) * 10) / 10}%`;
   const mix = (c: string, n: string) => `color-mix(in srgb, ${c} ${n}, transparent)`;
   // A custom page background drags the derived surfaces along with it.
-  const subtle = o.bg ? `color-mix(in srgb, ${p.bg} 95%, ${p.fg})` : p.subtle;
-  const sidebar = o.bg && !o.sidebar ? `color-mix(in srgb, ${p.bg} 96%, ${p.fg})` : p.sidebar;
+  const subtle = o.bg ? mixHex(p.bg, p.fg, 0.05) : p.subtle;
+  const sidebar = o.bg && !o.sidebar ? mixHex(p.bg, p.fg, 0.04) : p.sidebar;
+  const c = readableTones(p, scheme, [p.bg, sidebar, subtle, p.elevated, p.card]);
   const shadowBase = scheme === "dark" ? "0, 0, 0" : "35, 33, 29";
   const ring = scheme === "dark" ? "rgba(255, 255, 255, 0.06)" : "rgba(35, 33, 29, 0.05)";
   const [s1, s2, s3] = scheme === "dark" ? [0.3, 0.35, 0.45] : [0.06, 0.07, 0.12];
@@ -328,24 +391,32 @@ function schemeVars(prefs: Prefs, scheme: Scheme): string {
     "--bg-card": p.card,
     "--bg-hover": mix(p.fg, pct(scheme === "dark" ? 6 : 5.5)),
     "--bg-active": mix(p.fg, pct(scheme === "dark" ? 10 : 9)),
-    "--fg": p.fg,
-    "--fg-muted": mix(p.fg, pctText(scheme === "dark" ? 62 : 64)),
-    "--fg-faint": mix(p.fg, pctText(scheme === "dark" ? 40 : 42)),
-    "--border": mix(p.fg, pct(scheme === "dark" ? 8 : 10)),
-    "--border-strong": mix(p.fg, pct(scheme === "dark" ? 15 : 18)),
-    "--accent": p.accent,
-    // saturated reds and blues measure slightly better with black text but read better with white
-    "--accent-fg": contrastRatio(p.accent, "#ffffff") >= 3.6 ? "#ffffff" : readableOn(p.accent),
+    "--fg": c.fg,
+    "--fg-muted": c.muted,
+    "--fg-faint": c.faint,
+    "--border": mix(p.fg, pct(scheme === "dark" ? 12 : 13)),
+    "--border-strong": mix(p.fg, pct(scheme === "dark" ? 24 : 25)),
+    "--control": c.control,
+    "--accent": c.accent,
+    "--accent-ink": c.accentInk,
+    "--accent-icon": c.accentIcon,
+    "--accent-fill": c.accentFill,
+    "--accent-fill-hover": c.accentFillHover,
+    "--accent-fg": c.accentFg,
     "--accent-soft": `color-mix(in srgb, ${p.accent} ${scheme === "dark" ? 18 : 13}%, transparent)`,
-    "--danger": p.danger,
-    "--success": p.success,
-    "--warning": p.warning,
+    "--danger": c.danger,
+    "--danger-fg": readableOn(c.danger),
+    "--success": c.success,
+    "--success-fg": readableOn(c.success),
+    "--warning": c.warning,
+    "--ink-lo": c.inkLo,
+    "--ink-hi": c.inkHi,
     "--shadow-sm": `0 1px 2px rgba(${shadowBase}, calc(${s1} * var(--shadow-strength)))`,
     "--shadow": `0 0 0 1px ${ring}, 0 4px 10px rgba(${shadowBase}, calc(${s2} * var(--shadow-strength))), 0 14px 32px rgba(${shadowBase}, calc(${s3} * var(--shadow-strength)))`,
-    "--glass-bg": `color-mix(in srgb, ${p.bg} ${prefs.background.glassOpacity}%, transparent)`,
-    "--glass-card": `color-mix(in srgb, ${p.card} ${prefs.background.glassOpacity}%, transparent)`,
-    "--glass-sidebar": `color-mix(in srgb, ${sidebar} ${prefs.background.glassOpacity}%, transparent)`,
-    "--glass-elevated": `color-mix(in srgb, ${p.elevated} ${Math.min(95, prefs.background.glassOpacity + 15)}%, transparent)`,
+    "--glass-bg": `color-mix(in srgb, ${p.bg} ${Math.max(70, prefs.background.glassOpacity)}%, transparent)`,
+    "--glass-card": `color-mix(in srgb, ${p.card} ${Math.max(70, prefs.background.glassOpacity)}%, transparent)`,
+    "--glass-sidebar": `color-mix(in srgb, ${sidebar} ${Math.max(84, prefs.background.glassOpacity)}%, transparent)`,
+    "--glass-elevated": `color-mix(in srgb, ${p.elevated} ${Math.max(92, prefs.background.glassOpacity)}%, transparent)`,
     "color-scheme": scheme,
   };
   return Object.entries(v).map(([a, b]) => `${a}: ${b};`).join(" ");
@@ -355,7 +426,7 @@ function sharedVars(prefs: Prefs): string {
   const d = DENSITY[prefs.layout.density];
   const r = RADII[prefs.layout.roundness];
   const ic = prefs.icons;
-  const iconColor = ic.color === "accent" ? "color-mix(in oklab, var(--accent) 72%, var(--fg))" : ic.color === "muted" ? "var(--fg-muted)" : ic.color || "currentColor";
+  const iconColor = ic.color === "accent" ? "var(--accent-icon)" : ic.color === "muted" ? "var(--fg-muted)" : ic.color ? inkOf(ic.color) : "currentColor";
   const v: Record<string, string> = {
     "--font-body": fontStack(prefs.type.body),
     "--font-display": fontStack(prefs.type.display),
@@ -391,7 +462,7 @@ function iconRules(prefs: Prefs): string {
   const out: string[] = [];
   if (ic.stroke !== 2) out.push(`svg.lucide { stroke-width: var(--icon-stroke); }`);
   if (ic.size !== 100) out.push(`svg.lucide { zoom: var(--icon-scale); }`);
-  if (ic.color) out.push(`svg.lucide { color: var(--icon-color); } .btn-primary svg.lucide, .tick svg.lucide { color: inherit; }`);
+  if (ic.color) out.push(`svg.lucide { color: var(--icon-color); } :is(.btn-primary, .tick, .on-fill) svg.lucide, svg.lucide.on-fill { color: inherit; }`);
   return out.join("\n");
 }
 
@@ -473,7 +544,7 @@ export const CSS_VARIABLES: { name: string; what: string }[] = [
   { name: "--bg-hover / --bg-active", what: "Row hover / selected fill" },
   { name: "--fg / --fg-muted / --fg-faint", what: "Text, secondary text, hints" },
   { name: "--border / --border-strong", what: "Hairlines" },
-  { name: "--accent / --accent-fg / --accent-soft", what: "Brand colour, text on it, tint of it" },
+  { name: "--accent / --accent-ink / --accent-fill / --accent-fg / --accent-soft", what: "Brand colour, as text, as a button, text on that button, tint of it" },
   { name: "--danger / --success / --warning", what: "Signal colours" },
   { name: "--font-body / --font-display / --font-code", what: "Typefaces" },
   { name: "--text-base / --leading", what: "Base size and line height" },

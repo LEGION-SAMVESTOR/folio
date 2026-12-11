@@ -56,7 +56,7 @@ export function People({ users, accounts, requests }: { users: User[]; accounts:
         {users.map((u) => {
           const a = byUser.get(u.id);
           return (
-            <div key={u.id} className={cx("flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3", !u.active && "opacity-50")}>
+            <div key={u.id} className={cx("flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3", !u.active && "text-muted [&_.rounded-full]:grayscale")}>
               <Popover width={148} trigger={({ toggle }) => <button className="rounded-full hover:ring-2 hover:ring-[var(--border-strong)]" title="Change colour" aria-label={`Change ${u.name}'s colour`} onClick={toggle}><Avatar user={u} size={34} /></button>}>
                 {(close) => <div className="grid grid-cols-4 gap-2 p-1.5">{PALETTE.slice(0, 8).map((c) => <button key={c} aria-label={`Colour ${c}`} onClick={() => { close(); run(() => updateUser(u.id, { color: c })); }} className={cx("h-6 w-6 rounded-full", u.color === c && "ring-2 ring-[var(--fg)] ring-offset-2 ring-offset-[var(--bg-elevated)]")} style={{ background: c }} />)}</div>}
               </Popover>

@@ -73,7 +73,7 @@ function AnnouncementsAdmin({ items }: { items: any[] }) {
         <button className="btn btn-primary self-end" disabled={!body.trim()}>Post announcement</button>
       </form>
       {items.map((a) => (
-        <div key={a.id} className={cx("card flex items-start gap-3 px-4 py-3", !a.active && "opacity-50")}>
+        <div key={a.id} className={cx("card flex items-start gap-3 px-4 py-3", !a.active && "text-muted")}>
           <div className="min-w-0 flex-1 whitespace-pre-wrap text-sm">{a.body}<div className="mt-1 text-xs text-faint">{userMap.get(a.created_by)?.name} · {relative(a.created_at, tz)}</div></div>
           <button className="btn" onClick={() => run(() => setAnnouncementActive(a.id, !a.active))}>{a.active ? "Hide" : "Show again"}</button>
         </div>
