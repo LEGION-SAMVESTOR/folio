@@ -159,8 +159,13 @@ export function statusOf(v: string): NoteStatus | "archived" | null {
   return null;
 }
 
+/** Notion's notebook and topic templates hold a box with just a heading and a linked table in it. */
+const dropStubs = (body: string) =>
+  body.replace(/<aside>([\s\S]*?)<\/aside>/g, (all, t: string) =>
+    t.replace(/^\s*#+ .*$/gm, "").replace(/\[[^\]]*\]\((?:[^()]|\([^()]*\))*\.csv\)/g, "").replace(/[#>*\-\s]/g, "") ? all : "");
+
 /** Text left once links to tables are gone: is there something worth keeping? */
-const ownText = (body: string) => body.replace(/\[[^\]]*\]\([^)]*\.csv\)/g, "").replace(/[#>*\-\s]/g, "");
+const ownText = (body: string) => dropStubs(body).replace(/\[[^\]]*\]\([^)]*\.csv\)/g, "").replace(/[#>*\-\s]/g, "");
 
 export function makePlan(ex: NotionExport, roles: Record<string, Role> = {}): Plan {
   const role = (k: string | null) => (k ? roles[k] ?? ex.dbs.find((d) => d.key === k)?.role ?? "skip" : "skip");
@@ -213,6 +218,7 @@ export function makePlan(ex: NotionExport, roles: Record<string, Role> = {}): Pl
       used.add(d.key);
       const cell = (s: string) => s.replace(/\|/g, "\\|").replace(/\s*\n\s*/g, " ");
       const rows = ex.csvRows.get(d.key)!;
+      if (!rows.length) continue; // an empty table, or a linked view of one that's imported anyway
       const table = [`| ${d.columns.map(cell).join(" | ")} |`, `|${d.columns.map(() => " --- ").join("|")}|`, ...rows.map((r) => `| ${d.columns.map((c) => cell(r[c] ?? "")).join(" | ")} |`)].join("\n");
       const kids: PlanChild[] = [];
       for (const c of pages) if (c.db === d.key && !used.has(c.path)) { used.add(c.path); kids.push({ path: c.path, title: c.title || "Untitled", body: c.body, children: childrenOf(c.path, depth + 1) }); }
@@ -322,4 +328,4 @@ function safeDecode(s: string) { try { return decodeURIComponent(s); } catch { r
 
 /** Notion's callouts come out as HTML; turn them into quotes. */
 export const tidyMarkdown = (md: string) =>
-  md.replace(/<aside>\s*([\s\S]*?)\s*<\/aside>/g, (_, t: string) => t.trim().split("\n").map((l) => `> ${l}`).join("\n"));
+  dropStubs(md).replace(/<aside>\s*([\s\S]*?)\s*<\/aside>/g, (_, t: string) => t.trim().split("\n").map((l) => `> ${l}`).join("\n"));

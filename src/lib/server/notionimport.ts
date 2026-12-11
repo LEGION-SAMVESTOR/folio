@@ -9,6 +9,7 @@ import { logActivity } from "../activity";
 import { indexDoc } from "../search";
 import { PALETTE } from "../types";
 import { makePlan, readExport, resolveIn, rewriteLinks, tidyMarkdown, unzip, type NotionDb, type PlanChild, type PlanNote, type Role } from "../notionzip";
+import { notionToBlocks } from "../notionblocks";
 import { bn } from "./bn";
 
 export type ImportSummary = {
@@ -95,7 +96,7 @@ export async function importNotion(buf: ArrayBuffer, userId: string, dry: boolea
   // turn the text into Folio pages first: if anything in the export can't be read, nothing has been saved yet
   const docs = new Map<PlanNote | PlanChild, { state: Uint8Array; text: string; image: string | null }>();
   for (const [c, md] of bodies) {
-    const blocks = await bn().markdownToBlocks(md);
+    const blocks = await notionToBlocks(md, (s) => bn().markdownToBlocks(s));
     const state = bn().blocksToState(blocks);
     docs.set(c, { state, ...bn().stateInfo(state) });
   }
