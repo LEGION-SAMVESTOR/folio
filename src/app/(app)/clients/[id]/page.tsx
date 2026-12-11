@@ -13,6 +13,8 @@ import { TaskViews } from "@/components/worklog/TaskViews";
 import { EntryTimeline } from "@/components/worklog/DayViews";
 import { NewTaskButton } from "@/components/worklog/NewTaskDialog";
 import { ClientHeader, ClientAbout, TimelineFilters } from "./ClientParts";
+import { ClientInfoTab } from "./ClientInfoTab";
+import { loadKb } from "@/lib/server/kb";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -60,12 +62,17 @@ export default async function ClientPage({ params, searchParams }: {
       </>
     );
   } else {
-    body = <ClientAbout client={client} />;
+    body = (
+      <>
+        <ClientInfoTab clientId={id} info={client.info} notes={loadKb(me).notes.filter((n) => !n.archived).map((n) => ({ id: n.id, title: n.title }))} editable={client.kind !== "internal" || !!me.is_admin} />
+        <ClientAbout client={client} />
+      </>
+    );
   }
   return (
     <div className="page-shell">
-      <ClientHeader client={client} stats={stats} favorite={isFavorite(me.id, "client", id)} actions={<NewTaskButton clientId={id} />} />
-      <nav className="no-print mb-5 mt-6 flex gap-5 border-b border-line">{tabLink("tasks", `Tasks (${stats.open} open)`)}{tabLink("timeline", `Timeline (${stats.entries})`)}{tabLink("about", "About")}</nav>
+      <ClientHeader client={client} stats={stats} favorite={isFavorite(me.id, "client", id)} actions={<><Link className="btn btn-outline" href={`/templates?client=${id}`}>Use a template</Link><NewTaskButton clientId={id} /></>} />
+      <nav className="no-print mb-5 mt-6 flex gap-5 border-b border-line">{tabLink("tasks", `Tasks (${stats.open} open)`)}{tabLink("timeline", `Timeline (${stats.entries})`)}{tabLink("about", "Info")}</nav>
       {body}
     </div>
   );

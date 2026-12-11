@@ -8,6 +8,7 @@ import { cleanLoginId, hashPassword, loginIdProblem, tempPassword } from "@/lib/
 import { createPerson, loginIdTaken, setAccount } from "@/lib/server/accounts";
 import { makeBackup, restoreBackup } from "@/lib/backup";
 import { logActivity } from "@/lib/activity";
+import { isTeam } from "@/lib/server/workconf";
 
 const refresh = () => revalidatePath("/", "layout");
 
@@ -52,7 +53,7 @@ async function acceptRequest__impl(id: string, team: string | null) {
   for (let i = 2; get("SELECT 1 FROM users WHERE lower(name) = lower(?) AND active = 1", name); i++) name = `${r.name} (${i})`;
   tx(() => {
     const userId = createPerson({ name, loginId: r.login_id, pass: r.pass });
-    if (team && ["SD", "CRO", "GD"].includes(team)) run("UPDATE users SET team = ? WHERE id = ?", team, userId);
+    if (team && isTeam(team)) run("UPDATE users SET team = ? WHERE id = ?", team, userId);
     run("DELETE FROM signup_requests WHERE id = ?", id);
   });
   logActivity(me.id, "user.added", { summary: name });
@@ -79,7 +80,7 @@ async function updateUser__impl(id: string, patch: { name?: string; color?: stri
   if (patch.avatar !== undefined) { sets.push("avatar = ?"); params.push(patch.avatar); }
   if (patch.is_admin !== undefined) { sets.push("is_admin = ?"); params.push(patch.is_admin ? 1 : 0); }
   if (patch.active !== undefined) { sets.push("active = ?"); params.push(patch.active ? 1 : 0); }
-  if (patch.team !== undefined) { sets.push("team = ?"); params.push(["SD", "CRO", "GD"].includes(String(patch.team)) ? patch.team : null); }
+  if (patch.team !== undefined) { sets.push("team = ?"); params.push(isTeam(patch.team) ? patch.team : null); }
   if (!sets.length) return;
   run(`UPDATE users SET ${sets.join(", ")} WHERE id = ?`, ...params, id);
   if (patch.active === false) run("UPDATE accounts SET session_v = session_v + 1 WHERE user_id = ?", id);

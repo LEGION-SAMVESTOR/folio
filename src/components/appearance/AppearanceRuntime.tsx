@@ -19,18 +19,18 @@ export function applyModeToDocument(mode: Mode) {
   html.dataset.mode = mode;
   const dark = resolveDark(mode);
   if (html.classList.contains("dark") !== dark) {
-    blend(() => {
+    const swap = () => {
       html.classList.toggle("dark", dark);
       window.dispatchEvent(new Event("folio-theme"));
-    });
+    };
+    // only a change the person sees happening is blended, not putting the theme right while the page opens
+    if ("booted" in html.dataset) blend(swap); else swap();
   }
 }
 
 export function AppearanceRuntime({ prefs: serverPrefs, officeCss }: { prefs: Prefs; officeCss: string }) {
   const live = useLiveAppearance();
   useEffect(() => { seedAppearance(serverPrefs, officeCss); }, [serverPrefs, officeCss]);
-  // the app is running: lift the opening screen
-  useEffect(() => { document.documentElement.dataset.booted = ""; }, []);
   const prefs = live?.prefs ?? serverPrefs;
   const pictures = prefs.style === "cartoon" && prefs.pictures.mode !== "off" ? prefs.pictures[prefs.cartoon] : [];
   const mode = prefs.theme.mode;
@@ -45,6 +45,9 @@ export function AppearanceRuntime({ prefs: serverPrefs, officeCss }: { prefs: Pr
     mq.addEventListener("change", apply);
     return () => mq.removeEventListener("change", apply);
   }, [mode, serverPrefs]);
+
+  // the app is running: lift the opening screen
+  useEffect(() => { document.documentElement.dataset.booted = ""; }, []);
 
   // data-* attributes that appearance.css keys off
   const attrs = useMemo(() => prefsToDataAttrs(prefs), [prefs]);

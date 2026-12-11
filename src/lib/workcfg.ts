@@ -1,13 +1,17 @@
+import { DEFAULT_FORMAT, fill, type CheckinFormatDef } from "./checkinformat";
+
 // Work-status rules shared by server and client: teams, statuses (with their flags),
 // client ordering and the check-in text formats that replace the "Work Status" sheet.
 
-export const TEAMS = [
-  { id: "SD", label: "SD", name: "Store Development" },
-  { id: "CRO", label: "CRO", name: "Conversion" },
-  { id: "GD", label: "GD", name: "Graphic Design" },
-] as const;
-export type Team = (typeof TEAMS)[number]["id"];
-export const isTeam = (t: unknown): t is Team => TEAMS.some((x) => x.id === t);
+/** id never changes once made (tasks and archives are filed under it); code and name are what people see. */
+export type TeamDef = { id: string; code: string; name: string };
+export type Team = string;
+/** The teams Folio starts with. The live list (Admin → Work setup) comes from allTeams() / useSession().allTeams. */
+export const DEFAULT_TEAMS: TeamDef[] = [
+  { id: "SD", code: "SD", name: "Store Development" },
+  { id: "CRO", code: "CRO", name: "Conversion" },
+  { id: "GD", code: "GD", name: "Graphic Design" },
+];
 
 /** kind decides list order and counting: open first, then done, then cancelled. */
 export type StatusKind = "open" | "done" | "cancelled";
@@ -23,14 +27,14 @@ export type StatusDef = {
   /** Hidden from default task lists (still searchable, still in history). */
   hidden: boolean;
   /** Teams that offer this status. "*" = tasks with no team (general / personal). */
-  teams: (Team | "*")[];
+  teams: Team[];
   /** Setting this status removes the task's deadline (e.g. waiting on the client). */
   clearsDeadline?: boolean;
   /** Moving a task with no deadline into this status asks for one. */
   asksDeadline?: boolean;
 };
 
-const ALL: (Team | "*")[] = ["SD", "CRO", "GD", "*"];
+const ALL: Team[] = ["SD", "CRO", "GD", "*"];
 export const DEFAULT_STATUSES: StatusDef[] = [
   // inDaily follows the sheet's daily formula: only In Progress, plus Done / Preview Sent / Message Sent on their day
   { id: "to_be_started", label: "To be Started", color: "#8e8a83", kind: "open", setsDoneDate: false, inDaily: false, hidden: false, teams: ALL },
@@ -62,8 +66,18 @@ export function mergeStatuses(overrides: Partial<StatusDef>[] | null | undefined
   return [...order, ...rest].map((id) => byId.get(id)!).filter(Boolean);
 }
 
-export const statusesFor = (all: StatusDef[], team: string | null | undefined) =>
-  all.filter((s) => s.teams.includes((isTeam(team) ? team : "*") as Team | "*"));
+/** The statuses a team can use. A team that has none of its own (new, or since removed) gets the ones for "no team". */
+export const statusesFor = (all: StatusDef[], team: string | null | undefined) => {
+  const own = team ? all.filter((s) => s.teams.includes(team)) : [];
+  return own.length ? own : all.filter((s) => s.teams.includes("*"));
+};
+/** A new team starts with every status the general tasks have, plus the ones the first team uses, until the admin picks. */
+export function withNewTeams(list: StatusDef[], teams: TeamDef[]): StatusDef[] {
+  const fresh = teams.filter((t) => !list.some((s) => s.teams.includes(t.id)));
+  if (!fresh.length) return list;
+  const like = teams.find((t) => !fresh.includes(t))?.id;
+  return list.map((s) => (s.teams.includes("*") || (like && s.teams.includes(like)) ? { ...s, teams: [...s.teams, ...fresh.map((t) => t.id)] } : s));
+}
 // ids used before the team statuses existed (still found in old activity rows)
 const LEGACY: Record<string, string> = { todo: "to_be_started", review: "checking" };
 export const statusDef = (all: StatusDef[], id: string): StatusDef =>
@@ -143,22 +157,29 @@ function inDaily(t: CheckinTask, st: StatusDef[], day: string) {
 const byOrder = (order?: string[]) => (a: CheckinTask, b: CheckinTask) =>
   compareClients(a.client, b.client, order) || (a.seq ?? 0) - (b.seq ?? 0) || a.title.localeCompare(b.title);
 
-/** "• Title - X": Done / Preview Sent → the status; Message Sent → "Message Sent to …"; otherwise the Pending note, or the status. */
-export function dailyLine(t: CheckinTask, st: StatusDef[], bullet = "• ") {
+/** What each {placeholder} in a check-in line stands for. {update}: Done / Preview Sent → the status; Message Sent → "Message Sent to …"; otherwise the Pending note, or the status. */
+function lineValues(t: CheckinTask, st: StatusDef[], fmt: CheckinFormatDef, names?: Map<string, string>): Record<string, string> {
   const d = statusDef(st, t.status);
+  const label = fmt.say[t.status] ?? d.label;
   const note = t.pending.trim();
-  let what: string;
-  if (t.status === "message_sent") what = d.label + (note ? (/^to /i.test(note) ? ` ${note}` : ` to ${note}`) : "");
-  else if (d.setsDoneDate || d.kind === "done") what = d.label;
-  else what = note || d.label;
-  return `${bullet}${t.title.trim()} - ${what}`;
+  let update: string;
+  if (t.status === "message_sent") update = label + (note ? (/^to /i.test(note) ? ` ${note}` : ` to ${note}`) : "");
+  else if (d.setsDoneDate || d.kind === "done") update = label;
+  else update = note || label;
+  return {
+    task: t.title.trim(), update, status: label, note, client: clientLabel(t.client), clientname: t.client.name,
+    people: t.assignees.map((a) => names?.get(a) ?? "").filter(Boolean).join(", "), done: t.done_date ? dmy(t.done_date) : "", start: t.start_date ? dmy(t.start_date) : "",
+  };
+}
+export function dailyLine(t: CheckinTask, st: StatusDef[], bullet = "• ", fmt = DEFAULT_FORMAT, names?: Map<string, string>) {
+  return bullet + fill(fmt.daily.line, lineValues(t, st, fmt, names));
 }
 
 /**
  * Client blocks in office order (ZW, KN, RW, AUJ, BM, other clients A–Z, then "Additional tasks").
  * Like the sheet, a client that has any task for the team gets its heading even when nothing is listed under it.
  */
-function clientBlocks(rows: CheckinTask[], line: (t: CheckinTask) => string, o: { clients: ClientLite[]; present?: Set<string>; showEmptyClients?: boolean; codeOrder: string[] }): string[] {
+function clientBlocks(rows: CheckinTask[], line: (t: CheckinTask) => string, o: { clients: ClientLite[]; present?: Set<string>; showEmptyClients?: boolean; codeOrder: string[]; extra?: string }): string[] {
   const out: string[] = [];
   const clients = o.clients.filter((c) => c.kind === "client").sort((a, b) => compareClients(a, b, o.codeOrder));
   for (const c of clients) {
@@ -169,7 +190,7 @@ function clientBlocks(rows: CheckinTask[], line: (t: CheckinTask) => string, o: 
   }
   const extra = rows.filter((t) => t.client.kind !== "client");
   const hasAdd = o.present ? o.clients.some((c) => c.kind === "internal" && o.present!.has(c.id)) : false;
-  if (extra.length || (hasAdd && o.showEmptyClients !== false)) out.push(["Additional tasks", ...extra.map(line)].join("\n"));
+  if (extra.length || (hasAdd && o.showEmptyClients !== false)) out.push([o.extra ?? DEFAULT_FORMAT.daily.extra, ...extra.map(line)].join("\n"));
   return out;
 }
 
@@ -177,11 +198,16 @@ function clientBlocks(rows: CheckinTask[], line: (t: CheckinTask) => string, o: 
 export function dailyCheckin(opts: {
   day: string; tasks: CheckinTask[]; statuses: StatusDef[]; clients: ClientLite[];
   conversions?: ConversionRow[]; bullet?: string; showEmptyClients?: boolean; codeOrder?: string[]; present?: Set<string>;
+  format?: CheckinFormatDef; names?: Map<string, string>;
 }): string {
-  const { day, statuses, bullet = "• " } = opts;
+  const { day, statuses, bullet = "• ", names } = opts;
+  const fmt = opts.format ?? DEFAULT_FORMAT, how = fmt.daily;
   const order = opts.codeOrder ?? DEFAULT_CODE_ORDER;
   const rows = opts.tasks.filter((t) => inDaily(t, statuses, day)).sort(byOrder(order));
-  const blocks = clientBlocks(rows, (t) => dailyLine(t, statuses, bullet), { clients: opts.clients, present: opts.present, showEmptyClients: opts.showEmptyClients, codeOrder: order });
+  const line = (t: CheckinTask) => dailyLine(t, statuses, bullet, fmt, names);
+  const blocks = how.groupBy === "client"
+    ? clientBlocks(rows, line, { clients: opts.clients, present: opts.present, showEmptyClients: how.emptyClients ? opts.showEmptyClients : false, codeOrder: order, extra: how.extra })
+    : otherBlocks(rows, line, how.groupBy, statuses, fmt, names);
   const conv = opts.conversions ?? [];
   if (conv.length) {
     const lines = ["Conversion"];
@@ -194,10 +220,25 @@ export function dailyCheckin(opts: {
       list.forEach((r, i) => lines.push(`${i === 0 ? `${k} - ` : ""}${r.platform} -- ${pct(r.new_pct)} || ${pct(r.old_pct)}`));
     }
     // the sheet puts Additional tasks last, so conversions go just before it
-    const addAt = blocks.findIndex((b) => b.startsWith("Additional tasks"));
+    const addAt = blocks.findIndex((b) => b.split("\n")[0] === how.extra);
     blocks.splice(addAt < 0 ? blocks.length : addAt, 0, lines.join("\n"));
   }
-  return [`Checkins [${dmy(day)}]`, ...blocks].join("\n\n");
+  return [fill(how.title, { date: dmy(day) }), ...blocks].filter(Boolean).join("\n\n");
+}
+
+/** Grouped by person or status, or one plain list. */
+function otherBlocks(rows: CheckinTask[], line: (t: CheckinTask) => string, by: "person" | "status" | "none", st: StatusDef[], fmt: CheckinFormatDef, names?: Map<string, string>): string[] {
+  if (by === "none") return rows.length ? [rows.map(line).join("\n")] : [];
+  if (by === "status") return st.flatMap((s) => {
+    const mine = rows.filter((t) => t.status === s.id);
+    return mine.length ? [[fmt.say[s.id] ?? s.label, ...mine.map(line)].join("\n")] : [];
+  });
+  return byPerson(rows, names).map(([name, list]) => [name, ...list.map(line)].join("\n"));
+}
+function byPerson(rows: CheckinTask[], names?: Map<string, string>): [string, CheckinTask[]][] {
+  const people = new Map<string, CheckinTask[]>();
+  for (const t of rows) for (const a of t.assignees.length ? t.assignees : ["—"]) people.set(a, [...(people.get(a) ?? []), t]);
+  return [...people].sort((a, b) => (names?.get(a[0]) ?? a[0]).localeCompare(names?.get(b[0]) ?? b[0])).map(([id, list]) => [names?.get(id) ?? "Unassigned", list]);
 }
 
 /** Done for the weekly list: a done-kind status, or any status whose name says done / live (as the sheet's REGEXMATCH). */
@@ -208,9 +249,10 @@ const isCompleted = (d: StatusDef) => d.kind === "done" || /done|live/i.test(d.l
  * "Task Completed/Done" ("Title - Status") and "Task Pending/Paused" ("Title - Pending [done date]"), by client.
  * Cancelled tasks are left out.
  */
-export function weeklyCheckin(opts: { day: string; tasks: CheckinTask[]; statuses: StatusDef[]; since?: string; codeOrder?: string[]; clients?: ClientLite[]; present?: Set<string> }): string {
+export function weeklyCheckin(opts: { day: string; tasks: CheckinTask[]; statuses: StatusDef[]; since?: string; codeOrder?: string[]; clients?: ClientLite[]; present?: Set<string>; format?: CheckinFormatDef; names?: Map<string, string> }): string {
   const { day, statuses } = opts;
-  const since = opts.since ?? addDaysKey(day, -7);
+  const fmt = opts.format ?? DEFAULT_FORMAT, how = fmt.weekly;
+  const since = opts.since ?? addDaysKey(day, -how.days);
   const order = opts.codeOrder ?? DEFAULT_CODE_ORDER;
   const clients = opts.clients ?? [...new Map(opts.tasks.map((t) => [t.client.id, t.client])).values()];
   const rows = opts.tasks
@@ -219,16 +261,14 @@ export function weeklyCheckin(opts: { day: string; tasks: CheckinTask[]; statuse
     .sort(byOrder(order));
   const done = rows.filter((t) => isCompleted(statusDef(statuses, t.status)));
   const pending = rows.filter((t) => !isCompleted(statusDef(statuses, t.status)));
-  const o = { clients, present: opts.present, codeOrder: order };
-  const completedBlocks = clientBlocks(done, (t) => `${t.title.trim()} - ${statusDef(statuses, t.status).label}`, o);
-  const pendingBlocks = clientBlocks(pending, (t) =>
-    `${t.title.trim()}${t.pending.trim() ? ` - ${t.pending.trim()}` : ""}${t.done_date ? ` [${dmy(t.done_date)}]` : ""}`, o);
+  const o = { clients, present: opts.present, codeOrder: order, extra: fmt.daily.extra, showEmptyClients: fmt.daily.emptyClients ? undefined : false };
+  const line = (template: string) => (t: CheckinTask) => fill(template, lineValues(t, statuses, fmt, opts.names));
   return [
-    `Weekly Checkins [${dmy(since)} - ${dmy(day)}]`,
-    "Task Completed/Done", ...completedBlocks,
+    fill(how.title, { from: dmy(since), date: dmy(day) }),
+    how.doneHeading, ...clientBlocks(done, line(how.doneLine), o),
     "=".repeat(88),
-    "Task Pending/Paused", ...pendingBlocks,
-  ].join("\n\n");
+    how.pendingHeading, ...clientBlocks(pending, line(how.pendingLine), o),
+  ].filter(Boolean).join("\n\n");
 }
 /** "2026-12-10" ± n days, without the server time helpers (this file is shared with the browser). */
 function addDaysKey(day: string, n: number) {
@@ -238,14 +278,10 @@ function addDaysKey(day: string, n: number) {
 }
 
 /** "Name:\n>task - CODE" per person (CRO allocation style). */
-export function byPersonCheckin(opts: { tasks: CheckinTask[]; statuses: StatusDef[]; day: string; names: Map<string, string>; codeOrder?: string[] }): string {
+export function byPersonCheckin(opts: { tasks: CheckinTask[]; statuses: StatusDef[]; day: string; names: Map<string, string>; codeOrder?: string[]; format?: CheckinFormatDef }): string {
+  const fmt = opts.format ?? DEFAULT_FORMAT, how = fmt.person;
   const rows = opts.tasks.filter((t) => inDaily(t, opts.statuses, opts.day)).sort(byOrder(opts.codeOrder));
-  const people = new Map<string, CheckinTask[]>();
-  for (const t of rows) for (const a of t.assignees.length ? t.assignees : ["—"]) people.set(a, [...(people.get(a) ?? []), t]);
-  const out: string[] = [];
-  for (const [id, list] of [...people].sort((a, b) => (opts.names.get(a[0]) ?? a[0]).localeCompare(opts.names.get(b[0]) ?? b[0]))) {
-    if (out.length) out.push("");
-    out.push(`${opts.names.get(id) ?? "Unassigned"}:`, ...list.map((t) => `>${t.title.trim()} - ${clientLabel(t.client)}`));
-  }
-  return out.join("\n");
+  const blocks = byPerson(rows, opts.names).map(([name, list]) =>
+    [fill(how.heading, { name }), ...list.map((t) => fill(how.line, lineValues(t, opts.statuses, fmt, opts.names)))].join("\n"));
+  return [fill(how.title, { date: dmy(opts.day) }), ...blocks].filter(Boolean).join("\n\n");
 }

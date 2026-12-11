@@ -4,8 +4,8 @@ import { all } from "@/lib/db";
 import { PageShell } from "@/components/shell/PageShell";
 import { addDays, isValidDay, todayKey, weekday } from "@/lib/time";
 import { TIMEZONE } from "@/lib/config";
-import { TEAMS, type Team } from "@/lib/workcfg";
-import { enabledTeams } from "@/lib/server/workconf";
+import type { Team } from "@/lib/workcfg";
+import { allTeams, enabledTeams } from "@/lib/server/workconf";
 import { archiveDays, conversionsFor, generateCheckin, latestArchive, type ArchiveRow } from "@/lib/server/checkins";
 import { cookies } from "next/headers";
 import { listTasks } from "@/lib/server/queries";
@@ -61,7 +61,7 @@ export default async function CheckinsPage({ searchParams }: { searchParams: Pro
         review={reviewConfig()} people={day === today ? reviewPeople(day) : null}
         formats={formats} versions={versions} latest={latestArchive(team, day) ?? null}
         history={history} conversions={conversions} trends={[...trends.values()]} templates={templates}
-        teams={TEAMS.filter((t) => teams.includes(t.id)).map((t) => ({ id: t.id, name: t.name }))}
+        teams={allTeams().filter((t) => teams.includes(t.id))}
       />
     </PageShell>
   );

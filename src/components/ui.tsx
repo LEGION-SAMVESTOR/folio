@@ -186,7 +186,7 @@ export function useAction() {
       return (r === undefined ? true : r) as T;
     } catch (e) {
       const msg = (e as Error).message || "Something went wrong";
-      toast(msg.includes("digest") ? "Something went wrong" : msg, "error");
+      toast(/failed to fetch|networkerror|load failed/i.test(msg) ? "Can't reach Folio. Check your connection and try again." : msg.includes("digest") ? "Something went wrong" : msg, "error");
       return undefined;
     } finally {
       setPending(false);

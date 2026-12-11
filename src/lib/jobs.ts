@@ -8,6 +8,8 @@ import { archiveCheckin, checkinTasks } from "./server/checkins";
 import { enabledTeams } from "./server/workconf";
 import { reviewConfig, reviewPeople } from "./server/review";
 import { writeSnapshotFiles } from "./server/checkinSnapshot";
+import { runOverdueRules } from "./server/automations";
+import { runJob, sendHealthAlerts } from "./health";
 
 const g = globalThis as unknown as { __folioJobs?: boolean };
 
@@ -19,13 +21,23 @@ export function startJobs() {
 }
 
 function tick() {
-  try { backups(); } catch (e) { console.error("[jobs] backup", e); }
-  try { reminders(); } catch (e) { console.error("[jobs] reminders", e); }
-  try { dueToday(); } catch (e) { console.error("[jobs] due", e); }
-  try { reviewReminder(); } catch (e) { console.error("[jobs] review", e); }
-  try { dailyTasks(); } catch (e) { console.error("[jobs] daily tasks", e); }
-  try { autoArchive(); } catch (e) { console.error("[jobs] archive", e); }
-  try { snapshotFiles(); } catch (e) { console.error("[jobs] check-in snapshot", e); }
+  runJob("Backups", backups);
+  runJob("Reminders", reminders);
+  runJob("Due-today notices", dueToday);
+  runJob("Check-in review reminder", reviewReminder);
+  runJob("Daily tasks", dailyTasks);
+  runJob("Automations", runOverdueRules);
+  runJob("Evening check-in archive", autoArchive);
+  runJob("Check-in text copies", snapshotFiles);
+  runJob("Health alerts", health);
+}
+
+/** Every 5 minutes, once everything has had a moment to start. */
+let lastHealth = 0;
+function health() {
+  if (now() - lastHealth < 5 * 60_000 || process.uptime() < 60) return;
+  lastHealth = now();
+  sendHealthAlerts();
 }
 
 /** Every 5 minutes: latest check-ins as text files in data/checkins-latest (readable even if the app is down). */
@@ -115,6 +127,8 @@ function autoArchive() {
     if (day === yesterday && last) continue;
     if (day === today && t - last < 60 * 60_000) continue;
     for (const team of enabledTeams()) if (checkinTasks(team, day).length) archiveCheckin(team, day, { source: "auto" });
+    // the archive was already in use before that day, so it was missed rather than not started yet
+    if (day === yesterday && get("SELECT 1 FROM settings WHERE key LIKE 'archived_%' AND key < ?", key)) setSetting("archive_late", JSON.stringify({ day, at: t }));
     setSetting(key, String(t));
   }
 }

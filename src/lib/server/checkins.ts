@@ -5,14 +5,14 @@ import {
   byPersonCheckin, dailyCheckin, weeklyCheckin,
   type CheckinTask, type ClientLite, type ConversionRow, type Team,
 } from "../workcfg";
-import { allClientsLite, checkinBullet, codeOrder, conversionsOn, loadStatuses } from "./workconf";
+import { allClientsLite, checkinBullet, checkinFormat, codeOrder, conversionsOn, loadStatuses } from "./workconf";
 
 export type CheckinFormat = "daily" | "person" | "weekly";
 
 /** All tasks of a team that could appear in a check-in for `day` (open ones + those closed that week). */
 export function checkinTasks(team: Team, day: string): CheckinTask[] {
   const clients = new Map(allClientsLite().map((c) => [c.id, c]));
-  const since = addDays(day, -7);
+  const since = addDays(day, -Math.max(7, checkinFormat().weekly.days));
   const rows = all<{
     id: string; title: string; status: string; pending: string; images: number | null; kind: string; client_id: string;
     done_date: string | null; start_date: string | null; assignees: string | null; created_at: number;
@@ -45,16 +45,15 @@ export function generateCheckin(team: Team, day: string, format: CheckinFormat):
   const tasks = checkinTasks(team, day);
   const clients = allClientsLite();
   const order = codeOrder();
+  const fmt = checkinFormat();
+  const names = new Map(all<{ id: string; name: string }>("SELECT id, name FROM users").map((u) => [u.id, u.name]));
   // like the sheet: a client that has any task for this team gets its heading, even if nothing is listed today
   const present = new Set(all<{ client_id: string }>(
     "SELECT DISTINCT client_id FROM tasks WHERE deleted_at IS NULL AND team = ? AND kind != 'personal'", team).map((r) => r.client_id));
-  if (format === "weekly") return weeklyCheckin({ day, tasks, statuses, since: addDays(day, -7), codeOrder: order, clients, present });
-  if (format === "person") {
-    const names = new Map(all<{ id: string; name: string }>("SELECT id, name FROM users").map((u) => [u.id, u.name]));
-    return byPersonCheckin({ day, tasks, statuses, names, codeOrder: order });
-  }
+  if (format === "weekly") return weeklyCheckin({ day, tasks, statuses, codeOrder: order, clients, present, format: fmt, names });
+  if (format === "person") return byPersonCheckin({ day, tasks, statuses, names, codeOrder: order, format: fmt });
   return dailyCheckin({
-    day, tasks, statuses, clients, bullet: checkinBullet(), codeOrder: order, present,
+    day, tasks, statuses, clients, bullet: checkinBullet(), codeOrder: order, present, format: fmt, names,
     conversions: team === "SD" && conversionsOn() ? conversionsFor(day) : [],
   });
 }

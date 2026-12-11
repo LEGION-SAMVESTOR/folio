@@ -29,14 +29,14 @@ export function describeActivity(a: Pick<ActivityRow, "action" | "summary" | "me
     case "entry.restored": return <>restored an entry{on(task)}</>;
     case "task.created": return <>created task {task ?? <b>{a.summary}</b>}{meta.recurring ? " (recurring)" : meta.daily ? " (daily)" : ""}</>;
     case "task.completed": return <>completed {task ?? <b>{a.summary}</b>}</>;
-    case "task.status": return <>moved {task ?? "the task"} from {statusLabel(meta.from)} to <b>{statusLabel(meta.to)}</b>{meta.auto ? " (first entry)" : meta.undo ? " (undone)" : ""}</>;
+    case "task.status": return <>moved {task ?? "the task"} from {statusLabel(meta.from)} to <b>{statusLabel(meta.to)}</b>{meta.auto ? " (first entry)" : meta.undo ? " (undone)" : ""}{by(meta)}</>;
     case "task.assigned": {
       const names = (ids: string[] = []) => ids.map((i) => userMap.get(i)?.name ?? "someone").join(", ");
-      return <>{meta.added?.length ? <>assigned {names(meta.added)}</> : null}{meta.added?.length && meta.removed?.length ? " and " : ""}{meta.removed?.length ? <>unassigned {names(meta.removed)}</> : null}{on(task)}</>;
+      return <>{meta.added?.length ? <>assigned {names(meta.added)}</> : null}{meta.added?.length && meta.removed?.length ? " and " : ""}{meta.removed?.length ? <>unassigned {names(meta.removed)}</> : null}{on(task)}{by(meta)}</>;
     }
     case "task.updated": {
       const keys = Object.keys(meta.changes ?? {}).map((k) => ({ title: "title", priority: "priority", due_date: "due date", tags: "tags", recurrence: "repeat", client_id: "client", team: "team", pending: "pending note", images: "image count", start_date: "start date" }[k] ?? k));
-      return <>changed {keys.join(", ")}{on(task)}</>;
+      return <>changed {keys.join(", ")}{on(task)}{by(meta)}</>;
     }
     case "kb.imported": return <>imported {a.summary} into the Knowledge Base</>;
     case "task.reverted": return <>put the {String(meta.field).toLowerCase()} back{on(task)}</>;
@@ -60,6 +60,9 @@ export function describeActivity(a: Pick<ActivityRow, "action" | "summary" | "me
     default: return <>{a.action} {a.summary}</>;
   }
 }
+
+/** Said after anything an automation rule did. */
+const by = (meta: any) => (meta.rule ? <span className="text-muted"> · by the rule “{meta.rule}”</span> : null);
 
 function ClientLink({ a }: { a: { client_id: string | null; client_name: string | null; summary: string } }) {
   return a.client_id ? <Link href={`/clients/${a.client_id}`} className="font-medium hover:underline">{a.client_name ?? a.summary}</Link> : <b>{a.summary}</b>;

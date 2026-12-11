@@ -38,7 +38,7 @@ export function TaskFilters({ hideClient, mine, hideHold }: { hideClient?: boole
       {teamList.length > 1 && !mine && (
         <select className="input h-8 w-auto" value={sp.get("team") ?? ""} onChange={(e) => set("team", e.target.value)}>
           <option value="">All teams</option>
-          {teamList.map((t) => <option key={t.id} value={t.id}>{t.id}</option>)}
+          {teamList.map((t) => <option key={t.id} value={t.id}>{t.code}</option>)}
         </select>
       )}
       <select className="input h-8 w-[150px]" value={sp.get("status") ?? ""} onChange={(e) => set("status", e.target.value)}>

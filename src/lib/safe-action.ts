@@ -19,6 +19,8 @@ export function safe<A extends unknown[], R>(fn: (...args: A) => Promise<R>): (.
     } catch (e) {
       unstable_rethrow(e);
       console.error(e);
+      // "Title is required" and the like are normal; anything else is a fault, so it goes on the Health page
+      if ((e as Error)?.constructor !== Error || (e as { code?: string }).code) (globalThis as { __folioReport?: (s: string, e: unknown) => void }).__folioReport?.("action", e);
       return { __folioError: (e as Error)?.message || "Something went wrong" } as unknown as R;
     }
   };

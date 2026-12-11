@@ -31,7 +31,7 @@ const Field = ({ label, children, className }: { label: string; children: React.
 );
 
 export function NewTaskDialog({ open, onClose, clientId, personal }: { open: boolean; onClose: () => void; clientId?: string; personal?: boolean }) {
-  const { me, users, clientMap, orderedClients, statusesForTeam, tz, teamList } = useSession();
+  const { me, users, clientMap, orderedClients, statusesForTeam, tz, teamList, teamCode } = useSession();
   const router = useRouter();
   const { run, pending } = useAction();
   const toast = useToast();
@@ -159,7 +159,7 @@ export function NewTaskDialog({ open, onClose, clientId, personal }: { open: boo
                 {[...teamList.map((t) => t.id as string), ""].map((t) => (
                   <button type="button" key={t || "none"} onClick={() => setTeam(t)}
                     className={cx("btn h-9 border px-3", team === t ? "border-[var(--accent)] bg-accent-soft font-semibold text-accent" : "border-line text-muted")}>
-                    {t || "None"}
+                    {t ? teamCode(t) : "None"}
                   </button>
                 ))}
               </div>

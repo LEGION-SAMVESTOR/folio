@@ -20,7 +20,7 @@ export function TeamFilters({ by, client, person, team, clients }: { by: string;
       </div>
       {teamList.length > 1 && (
         <select className="input h-8 w-auto" value={team} onChange={(e) => set("team", e.target.value)}>
-          <option value="">All teams</option>{teamList.map((t) => <option key={t.id} value={t.id}>{t.id}</option>)}
+          <option value="">All teams</option>{teamList.map((t) => <option key={t.id} value={t.id}>{t.code}</option>)}
         </select>
       )}
       <select className="input h-8 w-auto" value={client} onChange={(e) => set("client", e.target.value)}>

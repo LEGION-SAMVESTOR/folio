@@ -426,4 +426,75 @@ CREATE TABLE kb_note_topics (
   PRIMARY KEY (page_id, topic_id)
 );
 `,
+  // 5: problems log, own task fields, project templates, saved filters, automations, client info
+  `
+CREATE TABLE problems (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  source TEXT NOT NULL,          -- page | action | browser | a background job | server
+  message TEXT NOT NULL,
+  detail TEXT NOT NULL DEFAULT '',
+  count INTEGER NOT NULL DEFAULT 1,
+  first_at INTEGER NOT NULL,
+  last_at INTEGER NOT NULL,
+  cleared_at INTEGER
+);
+CREATE UNIQUE INDEX problems_key ON problems(source, message);
+
+CREATE TABLE task_fields (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  type TEXT NOT NULL,            -- text | url | number | date | select | checkbox | person
+  options TEXT NOT NULL DEFAULT '[]',
+  in_list INTEGER NOT NULL DEFAULT 0,
+  position REAL NOT NULL DEFAULT 0,
+  archived_at INTEGER,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE task_values (
+  task_id TEXT NOT NULL REFERENCES tasks(id),
+  field_id TEXT NOT NULL REFERENCES task_fields(id),
+  value TEXT NOT NULL,
+  PRIMARY KEY (task_id, field_id)
+);
+
+CREATE TABLE project_templates (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  team TEXT,
+  tasks TEXT NOT NULL DEFAULT '[]',
+  created_by TEXT,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE saved_views (
+  id TEXT PRIMARY KEY,
+  created_by TEXT NOT NULL REFERENCES users(id),
+  name TEXT NOT NULL,
+  href TEXT NOT NULL,
+  position REAL NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL
+);
+
+CREATE TABLE automations (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  active INTEGER NOT NULL DEFAULT 1,
+  rule TEXT NOT NULL,            -- JSON: when, only, then
+  runs INTEGER NOT NULL DEFAULT 0,
+  last_run_at INTEGER,
+  created_by TEXT,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE automation_runs (   -- an overdue rule runs once per task and deadline
+  automation_id TEXT NOT NULL,
+  task_id TEXT NOT NULL,
+  key TEXT NOT NULL,
+  at INTEGER NOT NULL,
+  PRIMARY KEY (automation_id, task_id, key)
+);
+
+ALTER TABLE clients ADD COLUMN info TEXT NOT NULL DEFAULT '{}';
+`,
 ];

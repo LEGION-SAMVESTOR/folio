@@ -1,9 +1,11 @@
 "use client";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { deleteView, updateView } from "@/app/actions/custom";
+import type { SavedView } from "@/lib/savedviews";
 import { createContext, Fragment, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
-  Briefcase, CalendarDays, ChevronRight, ChevronsLeft, ChevronsRight, Copy, Database, FileText, Home, Inbox, LayoutTemplate, Lock, LogOut,
+  Briefcase, CalendarDays, ChevronRight, ChevronsLeft, ChevronsRight, Copy, Database, FileText, Filter, Home, Inbox, LayoutTemplate, Lock, LogOut,
   Monitor, Moon, MoreHorizontal, Plus, Search, Settings, Star, Sun, Trash2, Users, CheckSquare, Link2, UserRound, ClipboardCheck, ListTodo, Palette,
   Keyboard, KeyRound, Bookmark, Hash, Library, Notebook, StickyNote,
 } from "lucide-react";
@@ -95,6 +97,7 @@ export function Sidebar({ pages, favorites, unread, requests = 0, workspace, sec
           day: <NavLink href="/day" icon={<CalendarDays size={16} />}>My day</NavLink>,
           team: <NavLink href="/team" icon={<UserRound size={16} />}>Team day</NavLink>,
         }[id]}</Fragment>)}
+        <SavedViews />
       </Section>
     ) : null,
     favorites: favorites.length > 0 ? (
@@ -159,6 +162,7 @@ export function Sidebar({ pages, favorites, unread, requests = 0, workspace, sec
         </nav>
 
         <div className={cx("mt-3 flex-1 overflow-y-auto pb-4", rail ? "px-2 [scrollbar-width:none]" : "px-2")}>
+          {!firstWork && <SavedViews />}
           {order.map((id) => <Fragment key={id}>{blocks[id]}</Fragment>)}
 
           <div className={cx("mt-3", rail && "border-t border-line pt-2")}>
@@ -241,6 +245,53 @@ function Badge({ n, rail }: { n: number; rail: boolean }) {
   return rail
     ? <span className="absolute right-1.5 top-1 h-2 w-2 rounded-full bg-[var(--danger)] ring-2 ring-[var(--bg-sidebar)]" />
     : <span className="rounded-full bg-[var(--danger)] px-1.5 text-[11px] font-semibold text-[var(--danger-fg)]">{n}</span>;
+}
+
+/** The person's own saved filters, under the work links. */
+function SavedViews() {
+  const { views } = useSession();
+  const pathname = usePathname();
+  const sp = useSearchParams();
+  const here = (v: SavedView) => {
+    const [path, q] = v.href.split("?");
+    if (path !== pathname) return false;
+    const want = new URLSearchParams(q), have = new URLSearchParams(sp.toString());
+    return [...new Set([...want.keys(), ...have.keys()])].every((k) => want.get(k) === have.get(k));
+  };
+  if (!views.length) return null;
+  return <div className="mt-1 flex flex-col border-t border-line pt-1">{views.map((v) => <SavedViewLink key={v.id} v={v} active={here(v)} />)}</div>;
+}
+
+function SavedViewLink({ v, active }: { v: SavedView; active: boolean }) {
+  const rail = useRail();
+  const { run } = useAction();
+  const [name, setName] = useState<string | null>(null);
+  if (rail) return (
+    <Link href={v.href} title={v.name} aria-label={v.name} data-active={active || undefined} className={cx("sidebar-item relative mx-auto flex h-9 w-10 items-center justify-center rounded-[var(--radius-sm)] text-muted hover:bg-hover hover:text-fg", active && "bg-active text-fg")}>
+      <span className="sidebar-icon flex justify-center"><Filter size={16} /></span>
+    </Link>
+  );
+  if (name !== null) return (
+    <input className="input my-0.5 h-[28px]" autoFocus aria-label="View name" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} onFocus={(e) => e.target.select()}
+      onBlur={() => { if (name.trim() && name.trim() !== v.name) run(() => updateView(v.id, { name })); setName(null); }}
+      onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); if (e.key === "Escape") setName(null); }} />
+  );
+  return (
+    <div className="group/view relative flex">
+      <Link href={v.href} data-active={active || undefined} className={cx("sidebar-item flex h-[30px] min-w-0 flex-1 items-center gap-2 rounded-[var(--radius-sm)] px-2 pr-8 text-muted transition-colors duration-[var(--dur-fast)] hover:bg-hover hover:text-fg", active && "bg-active font-medium text-fg")}>
+        <span className="sidebar-icon flex w-5 shrink-0 justify-center"><Filter size={15} /></span>
+        <span className="sidebar-label min-w-0 flex-1 truncate">{v.name}</span>
+      </Link>
+      <span className="absolute right-1 top-[3px] opacity-0 focus-within:opacity-100 group-hover/view:opacity-100 max-md:opacity-100">
+        <Popover width={150} trigger={({ toggle }) => <button className="icon-btn h-6 w-6" aria-label={`Options for ${v.name}`} onClick={toggle}><MoreHorizontal size={14} /></button>}>
+          {(close) => <>
+            <MenuItem onClick={() => { close(); setName(v.name); }}>Rename</MenuItem>
+            <MenuItem danger onClick={() => { close(); run(() => deleteView(v.id), "View removed"); }}>Remove</MenuItem>
+          </>}
+        </Popover>
+      </span>
+    </div>
+  );
 }
 
 function NavLink({ href, icon, children, badge = 0, exact }: { href: string; icon: ReactNode; children: ReactNode; badge?: number; exact?: boolean }) {

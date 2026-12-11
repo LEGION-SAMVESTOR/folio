@@ -11,6 +11,7 @@ import { useSession } from "@/components/session";
 import { AgeChip, ClientChip, PriorityChip, StatusChip, TeamChip } from "@/components/worklog/chips";
 import { WorkLog } from "@/components/worklog/WorkLog";
 import { HistoryDialog } from "@/components/history/HistoryDialog";
+import { FieldIcon, TaskFieldValue } from "@/components/worklog/TaskFieldValue";
 import { Comments } from "@/components/worklog/Comments";
 import { describeActivity } from "@/components/worklog/activity";
 import { PresenceBar, type Presence } from "@/components/editor/CollabEditor";
@@ -35,7 +36,7 @@ export function TaskDetail({ task, access, entries, comments, activity, favorite
   /** Set when shown in the side panel beside a list. */
   panel?: { close: () => void; open: (id: string) => void };
 }) {
-  const { me, userMap, users, orderedClients, tz, status, statusesForTeam, timeTracking, teamList } = useSession();
+  const { me, userMap, users, orderedClients, tz, status, statusesForTeam, timeTracking, teamList, fields } = useSession();
   const changeStatus = useStatusChange();
   const personal = task.kind === "personal";
   const router = useRouter();
@@ -122,7 +123,7 @@ export function TaskDetail({ task, access, entries, comments, activity, favorite
               <Popover disabled={!access.edit} trigger={({ toggle }) => (
                 <button className={cx("btn -ml-2", !access.edit && "cursor-default hover:bg-transparent")} onClick={toggle}>{task.team ? <TeamChip team={task.team} /> : <span className="text-faint">No team</span>}</button>
               )}>
-                {(close) => [...teamList.map((t) => ({ id: t.id as string, label: `${t.id} · ${t.name}` })), { id: "", label: "No team" }].map((t) => (
+                {(close) => [...teamList.map((t) => ({ id: t.id as string, label: `${t.code} · ${t.name}` })), { id: "", label: "No team" }].map((t) => (
                   <button key={t.id || "none"} className="menu-item" onClick={() => { close(); run(() => updateTask(task.id, { team: t.id || null })); }}>{t.label}</button>
                 ))}
               </Popover>
@@ -203,6 +204,9 @@ export function TaskDetail({ task, access, entries, comments, activity, favorite
             <Prop icon={<UserRound size={15} />} label="Created by">
               <span className="flex items-center gap-1.5"><Avatar user={creator} size={18} />{creator?.name}<span className="whitespace-nowrap text-faint" title={dateTime(task.created_at, tz)}>· {dayLabel(dayKey(task.created_at, tz), tz)}</span></span>
             </Prop>
+            {!personal && fields.map((f) => (
+              <Prop key={f.id} icon={<FieldIcon type={f.type} />} label={f.name}><TaskFieldValue field={f} taskId={task.id} value={task.fields[f.id]} editable={access.edit} /></Prop>
+            ))}
             {timeTracking && <Prop icon={<Clock3 size={15} />} label="Time logged"><span>{task.minutes ? minutesLabel(task.minutes) : <span className="text-faint">None yet</span>}</span></Prop>}
           </div></div>
 
@@ -254,7 +258,7 @@ export function TaskDetail({ task, access, entries, comments, activity, favorite
 function Prop({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
   return (
     <div className="prop-row">
-      <div className="prop-label">{icon}{label}</div>
+      <div className="prop-label" title={label}>{icon}<span className="truncate">{label}</span></div>
       <div className="flex min-w-0 flex-1 items-center text-[14px]">{children}</div>
     </div>
   );

@@ -2,17 +2,17 @@
 import { useState } from "react";
 import { ArrowDown, ArrowUp, Plus, RotateCcw, X } from "lucide-react";
 import { cx, useAction } from "@/components/ui";
-import { resetStatuses, saveStatuses, setCodeOrder, setWorkOptions } from "@/app/actions/checkins";
+import { resetStatuses, saveStatuses, saveTeams, setCodeOrder, setWorkOptions } from "@/app/actions/checkins";
 import { createClient, updateClient } from "@/app/actions/work";
-import { TEAMS, type StatusDef } from "@/lib/workcfg";
+import type { StatusDef, TeamDef } from "@/lib/workcfg";
 
 export type WorkSetupProps = {
-  statuses: StatusDef[]; codeOrder: string[]; timeTracking: boolean; bullet: string; teams: string[]; conversions: boolean; review: { time: string | null; days: number[] };
+  statuses: StatusDef[]; codeOrder: string[]; timeTracking: boolean; bullet: string; teams: string[]; allTeams: TeamDef[]; conversions: boolean; review: { time: string | null; days: number[] };
   workspaces: { id: string; name: string; code: string | null; color: string; sort_order: number; status: string }[];
   clientCodes: string[];
 };
 
-function Block({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
+export function Block({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
     <section className="card p-5">
       <h3 className="text-[length:var(--text-lg)] font-semibold">{title}</h3>
@@ -43,10 +43,10 @@ export function WorkSetup(p: WorkSetupProps) {
         </label>
       </Block>
       <Review initial={p.review} />
-      <Teams initial={p.teams} />
+      <Teams key={p.allTeams.map((t) => t.id + t.code + t.name).join("|")} list={p.allTeams} initial={p.teams} />
       <CodeOrder initial={p.codeOrder} known={p.clientCodes} />
       <Workspaces items={p.workspaces} />
-      <Statuses initial={p.statuses} />
+      <Statuses key={p.allTeams.map((t) => t.id).join("|")} initial={p.statuses} teams={p.allTeams} />
       <SheetImport />
       {pending && <span className="sr-only">Saving…</span>}
     </div>
@@ -132,9 +132,8 @@ function Workspaces({ items }: { items: WorkSetupProps["workspaces"] }) {
   );
 }
 
-const TEAM_COLS = [...TEAMS.map((t) => t.id), "*"] as const;
-
-function Statuses({ initial }: { initial: StatusDef[] }) {
+function Statuses({ initial, teams }: { initial: StatusDef[]; teams: TeamDef[] }) {
+  const TEAM_COLS = [...teams.map((t) => t.id), "*"];
   const { run, pending } = useAction();
   const [list, setList] = useState(initial);
   const [dirty, setDirty] = useState(false);
@@ -147,7 +146,7 @@ function Statuses({ initial }: { initial: StatusDef[] }) {
           <thead className="text-left text-xs text-muted">
             <tr className="border-b border-line">
               <th className="py-2 pr-3 font-medium">Label</th><th className="px-2 font-medium">Colour</th><th className="px-2 font-medium">Counts as</th>
-              {TEAM_COLS.map((t) => <th key={t} className="px-2 text-center font-medium">{t === "*" ? "No team" : t}</th>)}
+              {TEAM_COLS.map((t) => <th key={t} className="px-2 text-center font-medium">{t === "*" ? "No team" : teams.find((x) => x.id === t)?.code}</th>)}
               <th className="px-2 text-center font-medium">In daily check-in</th><th className="px-2 text-center font-medium">Sets done date</th><th className="px-2 text-center font-medium">Removes deadline</th><th className="px-2 text-center font-medium">Asks for deadline</th><th className="px-2 text-center font-medium">Hidden</th>
             </tr>
           </thead>
@@ -222,24 +221,37 @@ export function SheetImport() {
   );
 }
 
-function Teams({ initial }: { initial: string[] }) {
-  const { run } = useAction();
+function Teams({ list, initial }: { list: TeamDef[]; initial: string[] }) {
+  const { run, pending } = useAction();
   const [on, setOn] = useState(initial);
+  const [rows, setRows] = useState<{ id?: string; code: string; name: string }[]>(list);
+  const dirty = JSON.stringify(rows) !== JSON.stringify(list);
+  const set = (i: number, patch: Partial<TeamDef>) => setRows((r) => r.map((x, j) => (j === i ? { ...x, ...patch } : x)));
   const flip = (id: string) => {
-    const next = on.includes(id) ? on.filter((x) => x !== id) : TEAMS.map((t) => t.id).filter((x) => x === id || on.includes(x));
+    const next = on.includes(id) ? on.filter((x) => x !== id) : list.map((t) => t.id).filter((x) => x === id || on.includes(x));
     if (!next.length) return;
     setOn(next);
     run(() => setWorkOptions({ teams: next }), "Teams saved");
   };
   return (
-    <Block title="Teams" hint="Only switched-on teams appear in Check-ins, task forms, filters and the people list. Turning a team off hides it; its tasks stay in the database.">
-      <div className="flex flex-wrap gap-4">
-        {TEAMS.map((t) => (
-          <label key={t.id} className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={on.includes(t.id)} disabled={on.length === 1 && on.includes(t.id)} onChange={() => flip(t.id)} />
-            <span className="font-semibold">{t.id}</span> <span className="text-muted">{t.name}</span>
-          </label>
+    <Block title="Teams" hint="Only teams that are on appear in check-ins, task forms, filters and the people list. Switching one off hides it and keeps its tasks. Renaming a team renames it everywhere.">
+      <div className="flex flex-col divide-y divide-[var(--border)] rounded-[var(--radius)] border border-line">
+        {rows.map((t, i) => (
+          <div key={t.id ?? `new-${i}`} className="flex items-center gap-3 px-3 py-2 text-sm">
+            {t.id ? (
+              <label className="flex w-12 items-center gap-1.5 text-muted" title={on.length === 1 && on.includes(t.id) ? "At least one team stays on" : ""}>
+                <input type="checkbox" aria-label={`${t.code} on`} checked={on.includes(t.id)} disabled={on.length === 1 && on.includes(t.id)} onChange={() => flip(t.id!)} />On
+              </label>
+            ) : <span className="w-12 text-xs text-faint">New</span>}
+            <input className="input h-8 w-20 font-semibold uppercase" aria-label="Team code" placeholder="Code" maxLength={8} value={t.code} onChange={(e) => set(i, { code: e.target.value })} />
+            <input className="input h-8 min-w-0 flex-1" aria-label="Team name" placeholder="Team name" value={t.name} onChange={(e) => set(i, { name: e.target.value })} />
+            <button className="icon-btn" title="Remove this team (only if nothing uses it)" aria-label={`Remove ${t.code || "team"}`} disabled={rows.length === 1} onClick={() => setRows((r) => r.filter((_, j) => j !== i))}><X size={14} /></button>
+          </div>
         ))}
+      </div>
+      <div className="mt-3 flex gap-2">
+        <button className="btn btn-outline h-8" onClick={() => setRows((r) => [...r, { code: "", name: "" }])}><Plus size={14} />Add a team</button>
+        {dirty && <><button className="btn btn-primary h-8" disabled={pending} onClick={() => run(() => saveTeams(rows), "Teams saved")}>Save teams</button><button className="btn h-8" onClick={() => setRows(list)}>Cancel</button></>}
       </div>
     </Block>
   );

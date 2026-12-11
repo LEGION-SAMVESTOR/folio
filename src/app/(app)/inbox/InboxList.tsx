@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AtSign, Bell, Calendar, Check, CheckCheck, ClipboardCheck, Clock3, Inbox, MessageSquare, NotebookPen, Repeat, UserPlus, UserRound } from "lucide-react";
+import { AtSign, Bell, Calendar, Check, CheckCheck, ClipboardCheck, Clock3, Inbox, MessageSquare, NotebookPen, HeartPulse, Repeat, UserPlus, UserRound, Zap } from "lucide-react";
 import { Avatar, cx, useAction } from "@/components/ui";
 import { useSession } from "@/components/session";
 import { markNotificationsRead } from "@/app/actions/social";
@@ -9,14 +9,14 @@ import { dayKey, dayLabel, relative } from "@/lib/time";
 import { renderCommentBody } from "@/components/worklog/Comments";
 
 type N = { id: string; kind: string; actor_id: string | null; target_type: string | null; target_id: string | null; title: string; body: string; created_at: number; read_at: number | null };
-const ICON: Record<string, typeof Bell> = { mention: AtSign, assigned: UserPlus, comment: MessageSquare, entry: NotebookPen, reminder: Clock3, status: Repeat, due: Calendar, account: UserRound, review: ClipboardCheck };
+const ICON: Record<string, typeof Bell> = { mention: AtSign, assigned: UserPlus, comment: MessageSquare, entry: NotebookPen, reminder: Clock3, status: Repeat, due: Calendar, account: UserRound, review: ClipboardCheck, health: HeartPulse, rule: Zap };
 const cap = (s: string) => s.slice(0, 1).toUpperCase() + s.slice(1);
 
 export function InboxList({ items, showAll }: { items: N[]; showAll: boolean }) {
   const { userMap, tz } = useSession();
   const { run } = useAction();
   const router = useRouter();
-  const href = (n: N) => n.target_type === "task" ? `/tasks/${n.target_id}` : n.target_type === "page" ? `/p/${n.target_id}` : n.target_type === "admin" ? "/admin" : n.target_type === "checkins" ? "/checkins?review=1" : n.target_type === "client" ? `/clients/${n.target_id}` : "#";
+  const href = (n: N) => n.target_type === "task" ? `/tasks/${n.target_id}` : n.target_type === "page" ? `/p/${n.target_id}` : n.target_type === "admin" ? "/admin" : n.target_type === "health" ? "/admin?tab=health" : n.target_type === "checkins" ? "/checkins?review=1" : n.target_type === "client" ? `/clients/${n.target_id}` : "#";
   const groups = new Map<string, N[]>();
   for (const n of items) { const k = dayKey(n.created_at, tz); if (!groups.has(k)) groups.set(k, []); groups.get(k)!.push(n); }
   return (

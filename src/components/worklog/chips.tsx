@@ -45,8 +45,9 @@ export function EntryTypeChip({ type }: { type: string }) {
 }
 
 export function TeamChip({ team }: { team: string | null | undefined }) {
+  const { teamCode } = useSession();
   if (!team) return null;
-  return <span className="chip team-chip border border-line font-semibold tracking-wide text-muted">{team}</span>;
+  return <span className="chip team-chip border border-line font-semibold tracking-wide text-muted">{teamCode(team)}</span>;
 }
 
 /** STABLE classes: .client-badge .client-badge-letter .client-badge-logo */

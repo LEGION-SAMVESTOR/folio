@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { BACKUP_DIR, DB_FILE, UPLOAD_DIR } from "./config";
-import { db } from "./db";
+import { DatabaseSync } from "node:sqlite";
+import { db, now, setSetting } from "./db";
 
 export type BackupInfo = { name: string; kind: "hourly" | "daily" | "manual"; size: number; created_at: number };
 
@@ -22,7 +23,13 @@ function mirrorUploads(dest: string) {
 export function makeBackup(kind: BackupInfo["kind"]): string {
   const name = `folio_${kind}_${stamp()}.db`;
   const file = path.join(BACKUP_DIR, name);
-  db().exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`);
+  try {
+    db().exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`);
+  } catch (e) {
+    fs.rmSync(file, { force: true }); // a half-written copy must not look like a good backup
+    throw e;
+  }
+  if (kind !== "hourly") check(file);
   mirrorUploads(path.join(BACKUP_DIR, "uploads"));
   const extra = process.env.BACKUP_EXTRA_DIR;
   if (extra) {
@@ -30,12 +37,28 @@ export function makeBackup(kind: BackupInfo["kind"]): string {
       fs.mkdirSync(extra, { recursive: true });
       fs.copyFileSync(file, path.join(extra, name));
       mirrorUploads(path.join(extra, "uploads"));
+      setSetting("backup_extra_error", "");
     } catch (e) {
       console.error("[backup] extra location failed:", (e as Error).message);
+      setSetting("backup_extra_error", (e as Error).message);
     }
   }
   prune();
   return name;
+}
+
+/** Opens the copy and checks it is sound, so a broken backup is noticed before it is needed. */
+function check(file: string) {
+  let problem = "";
+  try {
+    const copy = new DatabaseSync(file, { readOnly: true });
+    try {
+      const r = (copy.prepare("PRAGMA quick_check").get() as Record<string, string> | undefined)?.quick_check;
+      if (r !== "ok") problem = String(r);
+    } finally { copy.close(); }
+  } catch (e) { problem = (e as Error).message; }
+  setSetting("backup_check_error", problem);
+  setSetting("backup_checked_at", String(now()));
 }
 
 export function listBackups(): BackupInfo[] {

@@ -27,7 +27,7 @@ export const CLIENT_STATUSES = [
 
 export const PALETTE = ["#e03e3e", "#d9730d", "#dfab01", "#0f7b6c", "#0b6e99", "#6940a5", "#ad1a72", "#64473a", "#2f80ed", "#0f9d58", "#c2410c", "#7c3aed"];
 
-export type Client = { id: string; name: string; color: string; logo: string | null; contact: string; notes: string; status: string; created_by: string; created_at: number; updated_at: number; code: string | null; kind: "client" | "internal" | "personal"; sort_order: number };
+export type Client = { id: string; name: string; color: string; logo: string | null; contact: string; notes: string; status: string; created_by: string; created_at: number; updated_at: number; code: string | null; kind: "client" | "internal" | "personal"; sort_order: number; info: string };
 
 export type Task = {
   id: string; number: number; client_id: string; title: string; status: TaskStatus; priority: Priority;
@@ -37,7 +37,9 @@ export type Task = {
   status_changed_at: number | null; template_id: string | null;
 };
 
-export type TaskWithMeta = Task & { client_name: string; client_color: string; client_code: string | null; client_kind: string; client_sort: number; assignees: string[]; entry_count: number; minutes: number; last_entry_at: number | null };
+export type TaskWithMeta = Task & { client_name: string; client_color: string; client_code: string | null; client_kind: string; client_sort: number; assignees: string[]; entry_count: number; minutes: number; last_entry_at: number | null;
+  /** The team's own fields, by field id. */
+  fields: Record<string, string> };
 
 /** One change made to several ticked tasks (bulk edit). */
 export type BulkPatch = { status?: string; due_date?: string | null; addAssignee?: string; removeAssignee?: string };

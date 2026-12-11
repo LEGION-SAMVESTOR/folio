@@ -1,18 +1,24 @@
 "use client";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
-import { AlertCircle, Check, CheckSquare, ChevronsRightLeft, Clock3, Columns3, Eye, ImageIcon, List, MessageSquareText, PanelRight } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { TaskCalendar } from "./TaskCalendar";
+import { SaveView } from "./SaveView";
+import { AlertCircle, CalendarDays, Check, CheckSquare, ChevronsRightLeft, Clock3, Columns3, Eye, ImageIcon, List, MessageSquareText, PanelRight } from "lucide-react";
 import { AvatarStack, cx } from "../ui";
 import { useSession } from "../session";
 import type { TaskWithMeta } from "@/lib/types";
-import { KIND_RANK, compareClients, TEAMS } from "@/lib/workcfg";
+import { KIND_RANK, compareClients } from "@/lib/workcfg";
 import { dayKey, dayLabel, minutesLabel, relative, shortDate, todayKey } from "@/lib/time";
 import { justDone } from "@/lib/motion";
 import { AgeChip, ClientChip, PriorityChip, StatusChip, TeamChip } from "./chips";
 import { useStatusChange } from "./StatusChange";
+import { RowFields } from "./TaskFieldValue";
 import { BulkBar } from "./BulkBar";
 import { TaskLink, useTaskPanel } from "./TaskPanel";
 
 type Group = "client" | "status" | "team" | "due" | "none";
+type View = "list" | "board" | "calendar";
+const VIEWS: string[] = ["list", "board", "calendar"], GROUPS: string[] = ["client", "status", "team", "due", "none"];
 
 export function canEditTask(t: Pick<TaskWithMeta, "created_by" | "assignees">, me: { id: string; is_admin: number }) {
   return !!me.is_admin || t.created_by === me.id || t.assignees.includes(me.id);
@@ -37,7 +43,9 @@ export function TaskViews({ tasks, storageKey, defaultView = "list", defaultGrou
   /** Page filters, shown at the start of the toolbar row. */
   filters?: React.ReactNode;
 }) {
-  const [view, setView] = useState<"list" | "board">(defaultView);
+  const [view, setView] = useState<View>(defaultView);
+  const sp = useSearchParams();
+  const spView = sp.get("view"), spGroup = sp.get("group");
   const [group, setGroup] = useState<Group>(defaultGroup);
   const { me, teamList } = useSession();
   const panel = useTaskPanel();
@@ -50,10 +58,13 @@ export function TaskViews({ tasks, storageKey, defaultView = "list", defaultGrou
   useEffect(() => {
     try {
       const s = JSON.parse(localStorage.getItem(storageKey) || "{}");
-      if (s.view) setView(s.view);
-      if (s.group) setGroup(s.group);
+      if (VIEWS.includes(s.view)) setView(s.view);
+      if (GROUPS.includes(s.group)) setGroup(s.group);
     } catch {}
-  }, [storageKey]);
+    // a saved view brings its own layout, without changing the usual one
+    if (spView && VIEWS.includes(spView)) setView(spView as View);
+    if (spGroup && GROUPS.includes(spGroup)) setGroup(spGroup as Group);
+  }, [storageKey, spView, spGroup]);
   const save = (v: { view?: string; group?: string }) => {
     try { localStorage.setItem(storageKey, JSON.stringify({ view, group, ...v })); } catch {}
   };
@@ -76,12 +87,14 @@ export function TaskViews({ tasks, storageKey, defaultView = "list", defaultGrou
           <div className="seg" role="group" aria-label="Layout">
             <button data-on={view === "list"} onClick={() => { setView("list"); save({ view: "list" }); }}><List size={14} />List</button>
             <button data-on={view === "board"} onClick={() => { setView("board"); save({ view: "board" }); }}><Columns3 size={14} />Board</button>
+            <button data-on={view === "calendar"} onClick={() => { setPicked(null); setView("calendar"); save({ view: "calendar" }); }}><CalendarDays size={14} />Calendar</button>
           </div>
-          <button className={cx("btn btn-outline text-[13px]", picked && "bg-active font-medium")} aria-pressed={!!picked} onClick={() => setPicked(picked ? null : new Set())} aria-label="Bulk edit" title="Tick several tasks and change them together"><CheckSquare size={14} /><span className="@max-2xl:hidden">Bulk edit</span></button>
+          <SaveView view={view} group={group} />
+          {view !== "calendar" && <button className={cx("btn btn-outline text-[13px]", picked && "bg-active font-medium")} aria-pressed={!!picked} onClick={() => setPicked(picked ? null : new Set())} aria-label="Bulk edit" title="Tick several tasks and change them together"><CheckSquare size={14} /><span className="@max-2xl:hidden">Bulk edit</span></button>}
           {panel && <button className={cx("btn btn-outline text-[13px] max-lg:hidden", panel.enabled && "bg-active font-medium")} aria-label="Side panel" aria-pressed={panel.enabled} onClick={() => panel.setEnabled(!panel.enabled)} title={panel.enabled ? "Tasks open beside the list. Click to open them as a full page instead." : "Tasks open as a full page. Click to open them beside the list instead."}><PanelRight size={14} /><span className="@max-2xl:hidden">Side panel</span></button>}
         </div>
       </div>
-      {view === "list" ? <TaskList tasks={tasks} group={hideClient && group === "client" ? "status" : group} hideClient={hideClient} /> : <TaskBoard tasks={tasks} hideClient={hideClient} storageKey={storageKey} />}
+      {view === "calendar" ? <TaskCalendar tasks={tasks} hideClient={hideClient} /> : view === "list" ? <TaskList tasks={tasks} group={hideClient && group === "client" ? "status" : group} hideClient={hideClient} /> : <TaskBoard tasks={tasks} hideClient={hideClient} storageKey={storageKey} />}
       {picked && <BulkBar tasks={chosen} onClear={() => setPicked(new Set())} onExit={() => setPicked(null)} />}
     </div>
     </SelectCtx.Provider>
@@ -98,7 +111,7 @@ function dueBucket(t: TaskWithMeta, today: string, closed: boolean) {
 const DUE_ORDER = ["Overdue", "Due today", "Upcoming", "No due date", "Closed recently"];
 
 function TaskList({ tasks, group, hideClient }: { tasks: TaskWithMeta[]; group: Group; hideClient?: boolean }) {
-  const { me, tz, status, statuses, codeOrder } = useSession();
+  const { me, tz, status, statuses, codeOrder, allTeams } = useSession();
   const select = useContext(SelectCtx);
   const today = todayKey(tz);
   const groups = useMemo(() => {
@@ -115,8 +128,8 @@ function TaskList({ tasks, group, hideClient }: { tasks: TaskWithMeta[]; group: 
         order = KIND_RANK[status(t.status).kind] * 100 + statuses.findIndex((s) => s.id === t.status);
       } else if (group === "team") {
         key = t.team ?? "—";
-        label = t.team ? <span className="font-semibold">{TEAMS.find((x) => x.id === t.team)?.name ?? t.team}</span> : <span className="text-muted">No team</span>;
-        order = t.team ? TEAMS.findIndex((x) => x.id === t.team) : 99;
+        label = t.team ? <span className="font-semibold">{allTeams.find((x) => x.id === t.team)?.name ?? t.team}</span> : <span className="text-muted">No team</span>;
+        order = t.team ? allTeams.findIndex((x) => x.id === t.team) : 99;
       } else if (group === "due") {
         key = dueBucket(t, today, closed); order = DUE_ORDER.indexOf(key);
         label = <span className={cx("font-semibold", key === "Overdue" && "text-danger")}>{key}</span>;
@@ -132,7 +145,7 @@ function TaskList({ tasks, group, hideClient }: { tasks: TaskWithMeta[]; group: 
     // inside a group: open first, then done, then cancelled (no row moving needed)
     for (const g of list) g.tasks.sort((a, b) => KIND_RANK[status(a.status).kind] - KIND_RANK[status(b.status).kind]);
     return list;
-  }, [tasks, group, today, status, statuses, codeOrder]);
+  }, [tasks, group, today, status, statuses, codeOrder, allTeams]);
 
   if (!tasks.length) return <div className="empty"><CheckSquare size={22} /><div className="font-medium text-fg">No tasks to show</div><div className="text-sm">Anything not finished, plus what was finished today, appears here.</div></div>;
   return (
@@ -180,7 +193,7 @@ function TeamChipIfMany({ t }: { t: TaskWithMeta }) {
 }
 
 function TaskRow({ t, hideClient, first }: { t: TaskWithMeta; hideClient?: boolean; first?: boolean }) {
-  const { me, userMap, tz, status, timeTracking } = useSession();
+  const { me, userMap, tz, status, timeTracking, fields } = useSession();
   const select = useContext(SelectCtx);
   const panel = useTaskPanel();
   const editable = canEditTask(t, me);
@@ -215,6 +228,7 @@ function TaskRow({ t, hideClient, first }: { t: TaskWithMeta; hideClient?: boole
         </div>
         <div className="min-w-0 flex-[2] truncate text-[13px] text-muted @max-4xl:hidden" title={t.pending || undefined}>{t.pending}</div>
       </TaskLink>
+      <RowFields fields={fields} values={t.fields} />
       <TeamChipIfMany t={t} />
       {t.priority !== "medium" && <PriorityChip priority={t.priority} className="@max-2xl:hidden" />}
       <span className="w-[44px] shrink-0 text-right @max-xl:hidden"><AgeChip task={t} /></span>

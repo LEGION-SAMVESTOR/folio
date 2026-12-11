@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Copy, DatabaseBackup, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { Avatar, cx, useAction } from "@/components/ui";
 import { useSession } from "@/components/session";
@@ -12,31 +12,45 @@ import { dateTime, relative } from "@/lib/time";
 import type { BackupInfo } from "@/lib/backup";
 import type { AccountInfo, SignupRequest } from "@/lib/server/accounts";
 import { People } from "./People";
+import { Health } from "./Health";
+import { Fields } from "./Fields";
+import { Automations } from "./Automations";
+import { CheckinFormat } from "./CheckinFormat";
+import type { HealthReport } from "@/lib/health";
+import type { TaskField } from "@/lib/taskfields";
+import type { Automation } from "@/lib/automation";
+import type { CheckinFormatDef } from "@/lib/checkinformat";
 import { WorkSetup, type WorkSetupProps } from "./WorkSetup";
 
 const fmtBytes = (n: number) => (n > 1e9 ? `${(n / 1e9).toFixed(2)} GB` : n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.round(n / 1e3)} KB`);
-const TABS = ["People", "Work setup", "Workspace", "Announcements", "Backups", "Integrations", "Network"] as const;
+const TABS = [["health", "Health"], ["people", "People"], ["work", "Work setup"], ["checkins", "Check-in format"], ["fields", "Task fields"], ["automations", "Automations"], ["workspace", "Workspace"], ["announcements", "Announcements"], ["backups", "Backups"], ["integrations", "Integrations"], ["network", "Network"]] as const;
 
 export function AdminPanel(p: {
+  tab?: string; health: HealthReport; fields: TaskField[]; automations: Automation[]; format: CheckinFormatDef; today: string;
   work: WorkSetupProps;
   users: User[]; accounts: AccountInfo[]; requests: SignupRequest[]; settings: { workspace_name: string; allow_self_signup: string };
   announcements: any[]; backups: BackupInfo[]; backupExtra: string; webhooks: any[]; tokens: any[];
   lan: { url: string; qr: string }[]; storage: { db: number; uploads: number }; stats: { k: string; n: number }[];
 }) {
-  const [tab, setTab] = useState<(typeof TABS)[number]>("People");
+  const [tab, setTab] = useState(TABS.find(([id]) => id === p.tab)?.[0] ?? "people");
+  useEffect(() => { const t = TABS.find(([id]) => id === p.tab)?.[0]; if (t) setTab(t); }, [p.tab]);
   return (
     <>
-      <nav className="mb-6 flex gap-5 overflow-x-auto border-b border-line [scrollbar-width:none]">
-        {TABS.map((t) => <button key={t} onClick={() => setTab(t)} className={cx("shrink-0 border-b-2 px-1 pb-2 text-sm", tab === t ? "border-[var(--fg)] font-medium" : "border-transparent text-muted hover:text-[var(--fg)]")}>{t}</button>)}
+      <nav className="mb-6 flex flex-wrap gap-x-5 gap-y-2 border-b border-line">
+        {TABS.map(([t, label]) => <button key={t} onClick={() => { setTab(t); history.replaceState(null, "", `/admin?tab=${t}`); }} className={cx("shrink-0 border-b-2 px-1 pb-2 text-sm", tab === t ? "border-[var(--fg)] font-medium" : "border-transparent text-muted hover:text-[var(--fg)]")}>{label}{t === "health" && p.health.issues.length > 0 && <span className="ml-1.5 rounded-full bg-[var(--danger)] px-1.5 text-[11px] font-semibold text-[var(--danger-fg)]">{p.health.issues.length}</span>}</button>)}
       </nav>
-      <div className="max-w-[900px]">
-        {tab === "People" && <People users={p.users} accounts={p.accounts} requests={p.requests} />}
-        {tab === "Work setup" && <WorkSetup {...p.work} />}
-        {tab === "Workspace" && <Workspace settings={p.settings} storage={p.storage} stats={p.stats} />}
-        {tab === "Announcements" && <AnnouncementsAdmin items={p.announcements} />}
-        {tab === "Backups" && <Backups backups={p.backups} extra={p.backupExtra} />}
-        {tab === "Integrations" && <Integrations webhooks={p.webhooks} tokens={p.tokens} />}
-        {tab === "Network" && <Network lan={p.lan} />}
+      <div className={tab === "checkins" ? "max-w-[1180px]" : "max-w-[900px]"}>
+        {tab === "health" && <Health h={p.health} />}
+        {tab === "checkins" && <CheckinFormat key={JSON.stringify(p.format) + p.work.statuses.map((s) => s.id + s.inDaily).join()} initial={p.format} statuses={p.work.statuses} bullet={p.work.bullet} today={p.today} />}
+        {tab === "fields" && <Fields fields={p.fields} />}
+        {tab === "automations" && <Automations items={p.automations} />}
+        {tab === "people" && <People users={p.users} accounts={p.accounts} requests={p.requests} />}
+        {tab === "work" && <WorkSetup {...p.work} />}
+        {tab === "workspace" && <Workspace settings={p.settings} storage={p.storage} stats={p.stats} />}
+        {tab === "announcements" && <AnnouncementsAdmin items={p.announcements} />}
+        {tab === "backups" && <Backups backups={p.backups} extra={p.backupExtra} />}
+        {tab === "integrations" && <Integrations webhooks={p.webhooks} tokens={p.tokens} />}
+        {tab === "network" && <Network lan={p.lan} />}
       </div>
     </>
   );

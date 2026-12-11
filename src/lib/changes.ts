@@ -9,6 +9,7 @@ import { loadStatuses } from "./server/workconf";
 import { doneDateFor, statusDef, statusesFor } from "./workcfg";
 import { TIMEZONE } from "./config";
 import { todayKey } from "./time";
+import { readInfo } from "./clientinfo";
 import { NOTE_STATUSES, PRIORITIES, type Page, type Task } from "./types";
 
 type Me = { id: string; name?: string; is_admin: number };
@@ -48,17 +49,17 @@ const PAGE_LABELS: Record<string, string> = {
   title: "Title", icon: "Icon", cover: "Cover", full_width: "Full width", small_text: "Small text", font: "Font", locked: "Lock", verified_until: "Verified",
   visibility: "Visibility", parent_id: "Location", trashed: "Trash", created: "Created", kb_status: "Status", notebook_id: "Notebook", topics: "Topics", archived: "Archive",
 };
-const CLIENT_LABELS: Record<string, string> = { name: "Name", color: "Colour", contact: "Contact", notes: "Notes", status: "Status", logo: "Logo", code: "Code", sort_order: "Order" };
+const CLIENT_LABELS: Record<string, string> = { name: "Name", color: "Colour", contact: "Contact", notes: "Notes", status: "Status", logo: "Logo", code: "Code", sort_order: "Order", info: "Client info" };
 const GROUP_LABELS: Record<string, string> = { name: "Name", icon: "Icon", color: "Colour", trashed: "Trash", created: "Created" };
 /** These follow another field (and are undone with it), so they aren't listed on their own. */
 const HIDDEN: Record<string, string[]> = { task: ["completed_at", "done_date", "status_changed_at"], page: ["position", "owner_id"] };
 const hidden = (c: { entity: string; field: string }) => !!HIDDEN[c.entity]?.includes(c.field);
 
 const FLAGS = ["trashed", "created", "archived"];
-const RECORD_TABLES = ["db_properties", "db_cells", "db_views", "conversions", "daily_templates"];
+const RECORD_TABLES = ["db_properties", "db_cells", "db_views", "conversions", "daily_templates", "project_templates", "saved_views", "automations"];
 const TASK_COLS = ["title", "status", "priority", "due_date", "tags", "recurrence", "client_id", "team", "pending", "images", "start_date"];
 const PAGE_COLS = ["title", "icon", "cover", "full_width", "small_text", "font", "locked", "verified_until", "visibility", "parent_id"];
-const CLIENT_COLS = ["name", "color", "contact", "notes", "status", "logo", "code", "sort_order"];
+const CLIENT_COLS = ["name", "color", "contact", "notes", "status", "logo", "code", "sort_order", "info"];
 const GROUP_COLS = ["name", "icon", "color"];
 
 const TABLE: Partial<Record<Entity, string>> = { task: "tasks", page: "pages", client: "clients", entry: "entries", comment: "comments", kbgroup: "kb_groups" };
@@ -86,6 +87,7 @@ function read(c: Ref): unknown {
   if (field === "trashed") return !!(r.trashed_at ?? r.deleted_at);
   if (field === "created") return !(r.trashed_at ?? r.deleted_at);
   if (entity === "task" && field === "assignees") return taskAssignees(id).sort();
+  if (entity === "task" && field.startsWith("field:")) return get<{ value: string }>("SELECT value FROM task_values WHERE task_id = ? AND field_id = ?", id, field.slice(6))?.value ?? null;
   if (entity === "page") {
     if (field.startsWith("cell:")) return parse(get<{ value: string }>("SELECT value FROM db_cells WHERE row_id = ? AND property_id = ?", id, field.slice(5))?.value ?? null);
     if (field === "kb_status") return noteRow(id)?.status ?? null;
@@ -144,6 +146,7 @@ function denied(c: Ref, me: Me): string | null {
     if (db.locked) return "The database is locked";
     return atLeast(pageLevel(db.id, me), "edit") ? null : "You can't edit that database";
   }
+  if (first.table === "automations" && !me.is_admin) return "Only an admin can do that";
   return first.row.created_by === me.id || me.is_admin ? null : "Only its creator or an admin can do that";
 }
 
@@ -180,6 +183,11 @@ function write(c: Ref, value: any, me: Me) {
     if (field === "assignees") {
       run("DELETE FROM task_assignees WHERE task_id = ?", id);
       for (const u of value as string[]) if (get("SELECT 1 FROM users WHERE id = ?", u)) run("INSERT INTO task_assignees (task_id, user_id) VALUES (?,?)", id, u);
+    } else if (field.startsWith("field:")) {
+      const f = field.slice(6);
+      if (!get("SELECT 1 FROM task_fields WHERE id = ? AND archived_at IS NULL", f)) throw new Error("That field no longer exists");
+      if (value === null) run("DELETE FROM task_values WHERE task_id = ? AND field_id = ?", id, f);
+      else run("INSERT INTO task_values (task_id, field_id, value) VALUES (?,?,?) ON CONFLICT DO UPDATE SET value = excluded.value", id, f, String(value));
     } else {
       if (!TASK_COLS.includes(field)) throw new Error(CANT);
       if (field === "client_id" && !get("SELECT 1 FROM clients WHERE id = ?", value)) throw new Error("That client no longer exists");
@@ -417,6 +425,7 @@ export function removedRecords(me: Me): RemovedRow[] {
 
 function labelOf(c: { entity: string; field: string }): string {
   if (c.field.startsWith("cell:")) return get<{ name: string }>("SELECT name FROM db_properties WHERE id = ?", c.field.slice(5))?.name ?? "Column";
+  if (c.field.startsWith("field:")) return get<{ name: string }>("SELECT name FROM task_fields WHERE id = ?", c.field.slice(6))?.name ?? "Field";
   const m = c.entity === "task" ? TASK_LABELS : c.entity === "page" ? PAGE_LABELS : c.entity === "client" ? CLIENT_LABELS : GROUP_LABELS;
   return m[c.field] ?? c.field;
 }
@@ -453,6 +462,14 @@ function show(c: { entity: string; field: string }, v: any): string {
     if (f === "client_id") return named("clients", v) ?? "Removed client";
     if (f === "assignees") return (v as string[]).map((u) => named("users", u) ?? "Someone").join(", ");
     if (f === "tags") return JSON.parse(v).join(", ");
+    if (f.startsWith("field:")) {
+      const type = get<{ type: string }>("SELECT type FROM task_fields WHERE id = ?", f.slice(6))?.type;
+      return type === "person" ? named("users", v) ?? "Someone" : type === "date" ? day(v) : type === "checkbox" ? "Yes" : cut(String(v));
+    }
+  }
+  if (c.entity === "client" && f === "info") {
+    const i = readInfo(v), n = (x: number, one: string, many: string) => (x ? `${x} ${x === 1 ? one : many}` : "");
+    return [n(i.links.length, "link", "links"), n(i.people.length, "person", "people"), n(i.themes.length, "theme", "themes"), n(i.notes.length, "note", "notes")].filter(Boolean).join(", ") || "Empty";
   }
   if (f === "kb_status") return NOTE_STATUSES.find((s) => s.id === v)?.label ?? v;
   if (f === "notebook_id") return named("kb_groups", v) ?? "Removed";

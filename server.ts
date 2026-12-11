@@ -4,7 +4,10 @@ import os from "node:os";
 import next from "next";
 import { createCollabServer } from "./src/lib/collab/hocuspocus";
 import { startJobs } from "./src/lib/jobs";
+import { reportProblem } from "./src/lib/health";
 import "./src/lib/blocknote-node";
+
+process.on("uncaughtExceptionMonitor", (e) => reportProblem("server", e));
 
 const port = Number(process.env.PORT || 3300);
 const dev = process.env.NODE_ENV !== "production";

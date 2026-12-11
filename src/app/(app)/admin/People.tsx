@@ -13,7 +13,7 @@ const suggestId = (name: string) => name.trim().toLowerCase().split(/\s+/)[0]?.r
 
 export function People({ users, accounts, requests }: { users: User[]; accounts: AccountInfo[]; requests: SignupRequest[] }) {
   const { run, pending } = useAction();
-  const { me, tz, teamList } = useSession();
+  const { me, tz, teamCode, teamList } = useSession();
   const [name, setName] = useState("");
   const [loginId, setLoginId] = useState("");
   const [idTouched, setIdTouched] = useState(false);
@@ -68,7 +68,7 @@ export function People({ users, accounts, requests }: { users: User[]; accounts:
                 </div>
               </div>
               <select className="input h-[30px] w-auto text-sm" aria-label="Team" value={u.team ?? ""} onChange={(e) => run(() => updateUser(u.id, { team: e.target.value || null }))} title="Team (used to pick their default check-in)">
-                <option value="">No team</option>{teamList.map((t) => <option key={t.id} value={t.id}>{t.id}</option>)}{u.team && !teamList.some((t) => t.id === u.team) && <option value={u.team}>{u.team} (off)</option>}
+                <option value="">No team</option>{teamList.map((t) => <option key={t.id} value={t.id}>{t.code}</option>)}{u.team && !teamList.some((t) => t.id === u.team) && <option value={u.team}>{teamCode(u.team)} (off)</option>}
               </select>
               <label className="flex items-center gap-1 text-sm text-muted"><input type="checkbox" checked={!!u.is_admin} onChange={(e) => run(() => updateUser(u.id, { is_admin: e.target.checked }))} />Admin</label>
               {u.id !== me.id && u.active ? (
@@ -101,13 +101,13 @@ export function People({ users, accounts, requests }: { users: User[]; accounts:
   );
 }
 
-function RequestRow({ r, teams, when }: { r: SignupRequest; teams: { id: string }[]; when: string }) {
+function RequestRow({ r, teams, when }: { r: SignupRequest; teams: { id: string; code: string }[]; when: string }) {
   const { run, pending } = useAction();
   const [team, setTeam] = useState(teams.length === 1 ? teams[0].id : "");
   return (
     <div className="flex flex-wrap items-center gap-3 py-2.5 first:pt-0 last:pb-0">
       <div className="min-w-[150px] flex-1"><div className="font-medium">{r.name}</div><div className="text-xs text-muted">ID <b>{r.login_id}</b> · asked {when}</div></div>
-      <select className="input h-8 w-auto text-sm" aria-label="Team" value={team} onChange={(e) => setTeam(e.target.value)}><option value="">No team</option>{teams.map((t) => <option key={t.id} value={t.id}>{t.id}</option>)}</select>
+      <select className="input h-8 w-auto text-sm" aria-label="Team" value={team} onChange={(e) => setTeam(e.target.value)}><option value="">No team</option>{teams.map((t) => <option key={t.id} value={t.id}>{t.code}</option>)}</select>
       <button className="btn btn-primary h-8" disabled={pending} onClick={() => run(() => acceptRequest(r.id, team || null), `${r.name} can sign in now`)}><Check size={14} />Accept</button>
       <button className="btn btn-outline h-8" disabled={pending} onClick={() => confirm(`Decline ${r.name}'s request?`) && run(() => declineRequest(r.id), "Declined")}><X size={14} />Decline</button>
     </div>

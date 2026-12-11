@@ -33,11 +33,12 @@ const TASK_SELECT = `
     (SELECT group_concat(user_id) FROM task_assignees a WHERE a.task_id = t.id) AS assignee_csv,
     (SELECT count(*) FROM entries e WHERE e.task_id = t.id AND e.deleted_at IS NULL) AS entry_count,
     (SELECT coalesce(sum(minutes),0) FROM entries e WHERE e.task_id = t.id AND e.deleted_at IS NULL) AS minutes,
-    (SELECT max(created_at) FROM entries e WHERE e.task_id = t.id AND e.deleted_at IS NULL) AS last_entry_at
+    (SELECT max(created_at) FROM entries e WHERE e.task_id = t.id AND e.deleted_at IS NULL) AS last_entry_at,
+    (SELECT json_group_object(v.field_id, v.value) FROM task_values v WHERE v.task_id = t.id) AS fields_json
   FROM tasks t JOIN clients c ON c.id = t.client_id`;
 
 function withAssignees(rows: any[]): TaskWithMeta[] {
-  return rows.map(({ assignee_csv, ...r }) => ({ ...r, assignees: assignee_csv ? String(assignee_csv).split(",") : [] }));
+  return rows.map(({ assignee_csv, fields_json, ...r }) => ({ ...r, fields: fields_json && fields_json !== "{}" ? JSON.parse(fields_json) : {}, assignees: assignee_csv ? String(assignee_csv).split(",") : [] }));
 }
 
 export type TaskFilter = {

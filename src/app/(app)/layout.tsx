@@ -1,7 +1,8 @@
 import { requireMe } from "@/lib/server/session";
 import { favorites, listClients, listUsers, sidebarPages, unreadCount } from "@/lib/server/queries";
 import { redirect } from "next/navigation";
-import { get, getSetting } from "@/lib/db";
+import { all, get, getSetting } from "@/lib/db";
+import type { SavedView } from "@/lib/savedviews";
 import { pendingCount } from "@/lib/server/accounts";
 import { TIMEZONE } from "@/lib/config";
 import { SessionProvider } from "@/components/session";
@@ -13,8 +14,10 @@ import { TaskPanel, TaskPanelProvider } from "@/components/worklog/TaskPanel";
 import { MobileBar } from "@/components/shell/MobileBar";
 import { ReviewPrompt } from "@/components/worklog/Review";
 import { reviewConfig } from "@/lib/server/review";
+import { Heartbeat } from "@/components/shell/Heartbeat";
 import { CheckinBackup } from "@/components/shell/CheckinBackup";
-import { codeOrder, conversionsOn, enabledTeams, loadStatuses, timeTrackingOn } from "@/lib/server/workconf";
+import { taskFields } from "@/lib/server/taskfields";
+import { allTeams, codeOrder, conversionsOn, enabledTeams, loadStatuses, timeTrackingOn } from "@/lib/server/workconf";
 import { getPrefs } from "@/lib/server/appearance";
 import { latestChange } from "@/lib/changes";
 import { UndoProvider } from "@/components/history/Undo";
@@ -27,7 +30,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const users = listUsers(true);
   const clients = listClients().map(({ id, name, color, status, code, kind, sort_order, logo }) => ({ id, name, color, status, code, kind, sort_order, logo }));
   const prefs = getPrefs(me.id);
-  const work = { statuses: loadStatuses(), timeTracking: timeTrackingOn(), codeOrder: codeOrder(), teams: enabledTeams(), conversions: conversionsOn() };
+  const work = { statuses: loadStatuses(), timeTracking: timeTrackingOn(), codeOrder: codeOrder(), teams: enabledTeams(), allTeams: allTeams(), conversions: conversionsOn(), fields: taskFields(),
+    views: all<SavedView>("SELECT id, name, href FROM saved_views WHERE created_by = ? ORDER BY position", me.id) };
   const review = reviewConfig();
   return (
     <SessionProvider me={me} users={users} clients={clients} tz={TIMEZONE} work={work}>
@@ -52,6 +56,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <ReviewPrompt config={review} />
       <QuickFind />
       <CheckinBackup />
+      <Heartbeat />
       </TaskPanelProvider>
       </StatusChangeProvider>
       </UndoProvider>

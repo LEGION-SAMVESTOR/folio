@@ -9,8 +9,9 @@ import { record } from "@/lib/changes";
 import { indexDoc, unindex } from "@/lib/search";
 import { addDays, todayKey } from "@/lib/time";
 import { TIMEZONE } from "@/lib/config";
-import { loadStatuses } from "@/lib/server/workconf";
-import { PARKED_STATUSES, doneDateFor, isTeam, statusDef, statusesFor } from "@/lib/workcfg";
+import { runRules } from "@/lib/server/automations";
+import { isTeam, loadStatuses } from "@/lib/server/workconf";
+import { PARKED_STATUSES, doneDateFor, statusDef, statusesFor } from "@/lib/workcfg";
 import { PALETTE, type BulkPatch, type Client, type Entry, type Task } from "@/lib/types";
 
 const refresh = () => revalidatePath("/", "layout");
@@ -94,9 +95,11 @@ async function createTask__impl(input: {
     );
     for (const a of assignees) run("INSERT INTO task_assignees (task_id, user_id) VALUES (?,?)", id, a);
     if (!personal) logActivity(me.id, "task.created", { taskId: id, clientId: client.id, summary: title, meta: { team } });
+    record(me.id, "task", id, "created", false, true);
   });
   if (!personal) indexDoc("task", id, title, `${client.code ?? ""} ${client.name}`);
   notify(assignees, me.id, { kind: "assigned", targetType: "task", targetId: id, title: `${me.name} assigned you: ${title}`, body: client.name });
+  if (!personal) runRules([{ on: "created" }, { on: "status", status }], id, me.id);
   refresh();
   return id;
 }
@@ -199,6 +202,7 @@ async function updateTask__impl(id: string, patch: Partial<{
   const other = Object.keys(changes).filter((k) => !["status", "completed_at", "done_date", "status_changed_at"].includes(k));
   if (other.length && !personal) logActivity(me.id, "task.updated", { taskId: id, clientId, summary: title, meta: { changes: Object.fromEntries(other.map((k) => [k, changes[k]])) } });
   if (changes.title) indexDoc("task", id, title, "");
+  if (changes.status && !personal) runRules([{ on: "status", status: nextStatus }], id, me.id);
   refresh();
 }
 
@@ -241,9 +245,12 @@ function spawnNextRecurrence(task: Task, assignees: string[], actorId: string) {
     task.created_by, t, t, task.team, task.kind, due, t,
   );
   for (const a of assignees) run("INSERT INTO task_assignees (task_id, user_id) VALUES (?,?)", id, a);
+  copyFields(task.id, id);
   record(actorId, "task", id, "created", false, true); // undoing "done" takes the next one away again
   logActivity(actorId, "task.created", { taskId: id, clientId: task.client_id, summary: task.title, meta: { recurring: true } });
 }
+
+const copyFields = (from: string, to: string) => run("INSERT OR IGNORE INTO task_values (task_id, field_id, value) SELECT ?, field_id, value FROM task_values WHERE task_id = ?", to, from);
 
 async function setAssignees__impl(id: string, userIds: string[]) {
   const me = await requireMe();
@@ -289,10 +296,12 @@ async function duplicateTask__impl(id: string) {
   const me = await requireMe();
   const r = taskAccess(id, me);
   if (!r) throw new Error("Task not found");
-  return createTask({
+  const copy = await createTask({
     clientId: r.task.client_id, title: `${r.task.title} (copy)`, assignees: r.assignees, priority: r.task.priority,
     dueDate: r.task.due_date, tags: JSON.parse(r.task.tags || "[]"), team: r.task.team, kind: r.task.kind as "task", pending: r.task.pending, images: r.task.images,
   });
+  if (typeof copy === "string") copyFields(id, copy);
+  return copy;
 }
 
 // ---------------- entries ----------------
@@ -331,6 +340,7 @@ async function addEntry__impl(taskId: string, input: EntryInput) {
     record(me.id, "task", taskId, "status", task.status, "in_progress");
     record(me.id, "task", taskId, "status_changed_at", task.status_changed_at, t);
     if (task.kind !== "personal") logActivity(me.id, "task.status", { taskId, clientId: task.client_id, summary: task.title, meta: { from: "to_be_started", to: "in_progress", auto: true } });
+    runRules([{ on: "status", status: "in_progress" }], taskId, me.id);
   }
   logActivity(me.id, "entry.created", { taskId, clientId: task.client_id, entryId: id, summary: entryPreview(text), meta: { minutes, type: input.type || "update", images: JSON.parse(images).length } });
   notify([task.created_by, ...assignees], me.id, { kind: "entry", targetType: "task", targetId: taskId, title: `${me.name} added an entry on “${task.title}”`, body: entryPreview(text) });

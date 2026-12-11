@@ -5,9 +5,8 @@ import path from "node:path";
 import { DATA_DIR, TIMEZONE } from "../config";
 import { now } from "../db";
 import { todayKey } from "../time";
-import { TEAMS } from "../workcfg";
 import { generateCheckin } from "./checkins";
-import { enabledTeams } from "./workconf";
+import { allTeams, enabledTeams } from "./workconf";
 
 export type CheckinSnapshot = {
   savedAt: number;
@@ -21,8 +20,8 @@ export function checkinSnapshot(): CheckinSnapshot {
     savedAt: now(),
     day,
     teams: enabledTeams().map((team) => ({
-      team,
-      name: TEAMS.find((t) => t.id === team)?.name ?? team,
+      team: team.replace(/[^A-Za-z0-9_-]/g, "-"),
+      name: allTeams().find((t) => t.id === team)?.name ?? team,
       daily: generateCheckin(team, day, "daily"),
       person: generateCheckin(team, day, "person"),
       weekly: generateCheckin(team, day, "weekly"),

@@ -30,7 +30,7 @@ export function CheckinsView(p: {
   sheet: TaskWithMeta[] | null; showDone: boolean; review: ReviewConfig; people: { id: string; confirmedAt: number | null }[] | null;
   formats: Record<string, string>; versions: ArchiveRow[]; latest: ArchiveRow | null;
   history: { day: string; versions: number; preview: string; remarks: string }[];
-  conversions: Conv[]; trends: ConversionTrend[]; templates: Tpl[]; teams: { id: string; name: string }[];
+  conversions: Conv[]; trends: ConversionTrend[]; templates: Tpl[]; teams: { id: string; code: string; name: string }[];
 }) {
   const { tz, conversions } = useSession();
   const router = useRouter();
@@ -49,7 +49,7 @@ export function CheckinsView(p: {
           {p.teams.map((t) => (
             <Link key={t.id} href={href({ team: t.id, tab: "daily" })} title={t.name}
               className={cx("rounded-[var(--radius-sm)] px-4 py-1.5 text-sm font-semibold tracking-wide transition-colors duration-[var(--dur-fast)]",
-                p.team === t.id ? "bg-[var(--bg-card)] text-fg shadow-[var(--shadow-sm)]" : "text-muted hover:text-fg")}>{t.id}</Link>
+                p.team === t.id ? "bg-[var(--bg-card)] text-fg shadow-[var(--shadow-sm)]" : "text-muted hover:text-fg")}>{t.code}</Link>
           ))}
         </div>}
         <div className="flex items-center gap-1">
@@ -119,7 +119,7 @@ function CopyButton({ text, className, label = "Copy" }: { text: string; classNa
 }
 
 function ArchivePanel({ team, day, latest, versions }: { team: string; day: string; latest: ArchiveRow | null; versions: ArchiveRow[] }) {
-  const { userMap, tz } = useSession();
+  const { userMap, tz, teamCode } = useSession();
   const { run, pending } = useAction();
   const [remarks, setRemarks] = useState(latest?.remarks ?? "");
   const [view, setView] = useState<ArchiveRow | null>(null);
@@ -154,7 +154,7 @@ function ArchivePanel({ team, day, latest, versions }: { team: string; day: stri
         </div>
       )}
       {view && (
-        <Modal open onClose={() => setView(null)} title={`${team} check-in · ${day} · v${view.version}`} width={680}>
+        <Modal open onClose={() => setView(null)} title={`${teamCode(team)} check-in · ${day} · v${view.version}`} width={680}>
           <div className="p-5">
             <div className="mb-3 flex justify-end"><CopyButton text={view.text} /></div>
             <pre className="whitespace-pre-wrap rounded-[var(--radius)] bg-subtle p-4 text-[13px] leading-[1.7]">{view.text}</pre>
@@ -308,7 +308,7 @@ function DailyTasks({ templates }: { templates: Tpl[] }) {
             if (id) { setAdding(false); setF({ ...f, title: "" }); }
           }}>
             <select className="input h-8 w-auto" value={f.team} onChange={(e) => setF({ ...f, team: e.target.value })}>
-              {teamList.map((t) => <option key={t.id} value={t.id}>{t.id}</option>)}<option value="">No team</option>
+              {teamList.map((t) => <option key={t.id} value={t.id}>{t.code}</option>)}<option value="">No team</option>
             </select>
             <select className="input h-8 w-auto" value={f.clientId} onChange={(e) => setF({ ...f, clientId: e.target.value })}>
               <option value="">Client / workspace…</option>
@@ -332,13 +332,13 @@ function DailyTasks({ templates }: { templates: Tpl[] }) {
 }
 
 function HistoryList({ team, history, current, href }: { team: string; history: { day: string; versions: number; preview: string; remarks: string }[]; current: string; href: (o: { day?: string }) => string }) {
-  const { tz } = useSession();
+  const { tz, teamCode } = useSession();
   const [q, setQ] = useState("");
   const list = q ? history.filter((h) => (h.preview + " " + h.remarks).toLowerCase().includes(q.toLowerCase())) : history;
   return (
     <section>
       <div className="mb-3 flex flex-wrap items-baseline gap-3">
-        <h2 className="flex items-center gap-2 text-[length:var(--text-xl)] font-semibold"><TrendingUp size={18} className="text-muted" />{team} archive</h2>
+        <h2 className="flex items-center gap-2 text-[length:var(--text-xl)] font-semibold"><TrendingUp size={18} className="text-muted" />{teamCode(team)} archive</h2>
         <span className="text-sm text-muted">Every archived day, newest first. Replaces the Master Sheet.</span>
         <input className="input ml-auto h-8 max-w-[240px]" placeholder="Search archived check-ins…" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>

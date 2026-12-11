@@ -4,7 +4,9 @@ import { undoable } from "@/lib/undoable";
 import { requireAdmin, requireMe } from "@/lib/server/session";
 import { all, get, now, run, setSetting, uid } from "@/lib/db";
 import { isValidDay } from "@/lib/time";
-import { isTeam, DEFAULT_STATUSES, type StatusDef } from "@/lib/workcfg";
+import { DEFAULT_STATUSES, type StatusDef, type TeamDef } from "@/lib/workcfg";
+import { allTeams, enabledTeams, isTeam, teamCode } from "@/lib/server/workconf";
+import { cleanFormat, type CheckinFormatDef } from "@/lib/checkinformat";
 import { archiveCheckin, latestArchive, today } from "@/lib/server/checkins";
 import { logActivity } from "@/lib/activity";
 import { recordRemoved } from "@/lib/changes";
@@ -24,7 +26,7 @@ async function archiveNow__impl(team: string, day: string, remarks?: string) {
   if (!isTeam(team)) throw new Error("Unknown team");
   if (!isValidDay(day) || day > today()) throw new Error("Pick a valid day (not in the future)");
   const row = archiveCheckin(team, day, { source: "manual", userId: me.id, remarks: remarks === undefined ? undefined : clean(remarks, 5000) });
-  logActivity(me.id, "checkin.archived", { summary: `${team} check-in ${day}`, meta: { team, day, version: row.version } });
+  logActivity(me.id, "checkin.archived", { summary: `${teamCode(team)} check-in ${day}`, meta: { team: teamCode(team), day, version: row.version } });
   refresh();
   return row.version;
 }
@@ -146,6 +148,46 @@ async function saveStatuses__impl(list: Partial<StatusDef>[]) {
   refresh();
 }
 
+/** Adds, renames, reorders or removes teams. A team that has tasks, people or check-ins can only be switched off. */
+async function saveTeams__impl(list: (Omit<TeamDef, "id"> & { id?: string })[]) {
+  await requireAdmin();
+  const before = allTeams();
+  const out: TeamDef[] = [];
+  for (const t of list.slice(0, 20)) {
+    const code = clean(t.code, 8).toUpperCase().replace(/[^A-Z0-9&-]/g, "");
+    const name = clean(t.name, 60) || code;
+    if (!code) throw new Error("Give every team a short code, like SD");
+    if (out.some((x) => x.code === code)) throw new Error(`Two teams can't both be ${code}`);
+    let id = before.some((b) => b.id === t.id) ? t.id! : code;
+    // a code that was once another team's id: file the new team under its own name
+    for (let n = 2; !before.some((b) => b.id === t.id) && (id === "*" || before.some((b) => b.id === id) || out.some((x) => x.id === id) || teamUse(id)); n++) id = `${code}-${n}`;
+    out.push({ id, code, name });
+  }
+  if (!out.length) throw new Error("Keep at least one team");
+  for (const b of before) if (!out.some((t) => t.id === b.id) && teamUse(b.id)) throw new Error(`${b.code} still has ${teamUse(b.id)}, so it can't be removed. Switch it off instead.`);
+  const on = enabledTeams().filter((id) => out.some((t) => t.id === id));
+  const added = out.filter((t) => !before.some((b) => b.id === t.id)).map((t) => t.id);
+  setSetting("teams", JSON.stringify(out));
+  setSetting("teams_enabled", JSON.stringify([...on, ...added].length ? [...on, ...added] : [out[0].id]));
+  refresh();
+}
+function teamUse(id: string): string | null {
+  for (const [sql, what] of [["SELECT 1 FROM tasks WHERE team = ?", "tasks"], ["SELECT 1 FROM users WHERE team = ?", "people"], ["SELECT 1 FROM checkin_archives WHERE team = ?", "archived check-ins"], ["SELECT 1 FROM daily_templates WHERE team = ?", "daily tasks"]]) if (get(`${sql} LIMIT 1`, id)) return what;
+  return null;
+}
+
+/** How check-ins are worded and grouped. Null puts the built-in format back. */
+async function saveCheckinFormat__impl(f: CheckinFormatDef | null, inDaily?: Record<string, boolean>) {
+  await requireAdmin();
+  setSetting("checkin_format", f ? JSON.stringify(cleanFormat(f)) : "null");
+  if (inDaily) {
+    // which statuses appear is part of each status, so Work setup → Statuses shows the same ticks
+    const { loadStatuses } = await import("@/lib/server/workconf");
+    await saveStatuses__impl(loadStatuses().map((s) => ({ ...s, inDaily: inDaily[s.id] ?? s.inDaily })));
+  }
+  refresh();
+}
+
 async function resetStatuses__impl() {
   await requireAdmin();
   setSetting("statuses", "[]");
@@ -194,6 +236,8 @@ export const conversionSeries = undoable(conversionSeries__impl);
 export const saveTemplate = undoable(saveTemplate__impl);
 export const deleteTemplate = undoable(deleteTemplate__impl);
 export const runTemplatesNow = undoable(runTemplatesNow__impl);
+export const saveTeams = undoable(saveTeams__impl);
+export const saveCheckinFormat = undoable(saveCheckinFormat__impl);
 export const saveStatuses = undoable(saveStatuses__impl);
 export const resetStatuses = undoable(resetStatuses__impl);
 export const setCodeOrder = undoable(setCodeOrder__impl);
