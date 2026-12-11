@@ -9,7 +9,7 @@ if (process.env.FOLIO_DEV !== "1") {
     let slot = read();
     if (!slot) {
       console.log("\n  Preparing Folio for the first time. This takes about a minute…\n");
-      spawnSync(process.execPath, ["node_modules/tsx/dist/cli.mjs", "scripts/build.ts", "--no-restart"], { stdio: "inherit" });
+      spawnSync(process.execPath, ["node_modules/tsx/dist/cli.mjs", "scripts/build.ts", "--no-restart"], { stdio: ["ignore", "inherit", "inherit"] });
       slot = read();
       if (!slot) process.exit(1);
     }
