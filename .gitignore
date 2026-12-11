@@ -5,3 +5,4 @@ data
 *.tsbuildinfo
 next-env.d.ts
 .claude/settings.local.json
+.next-test

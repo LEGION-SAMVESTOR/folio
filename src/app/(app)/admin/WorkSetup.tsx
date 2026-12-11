@@ -7,7 +7,7 @@ import { createClient, updateClient } from "@/app/actions/work";
 import { TEAMS, type StatusDef } from "@/lib/workcfg";
 
 export type WorkSetupProps = {
-  statuses: StatusDef[]; codeOrder: string[]; timeTracking: boolean; bullet: string; teams: string[]; conversions: boolean;
+  statuses: StatusDef[]; codeOrder: string[]; timeTracking: boolean; bullet: string; teams: string[]; conversions: boolean; review: { time: string | null; days: number[] };
   workspaces: { id: string; name: string; code: string | null; color: string; sort_order: number; status: string }[];
   clientCodes: string[];
 };
@@ -42,6 +42,7 @@ export function WorkSetup(p: WorkSetupProps) {
           Conversion log — the daily conversion numbers on Check-ins and the “Conversion” block in the SD check-in (off by default)
         </label>
       </Block>
+      <Review initial={p.review} />
       <Teams initial={p.teams} />
       <CodeOrder initial={p.codeOrder} known={p.clientCodes} />
       <Workspaces items={p.workspaces} />
@@ -49,6 +50,30 @@ export function WorkSetup(p: WorkSetupProps) {
       <SheetImport />
       {pending && <span className="sr-only">Saving…</span>}
     </div>
+  );
+}
+
+function Review({ initial }: { initial: WorkSetupProps["review"] }) {
+  const { run } = useAction();
+  const [time, setTime] = useState(initial.time ?? "off");
+  const [days, setDays] = useState(initial.days);
+  const saveTime = (v: string) => { setTime(v); if (v) run(() => setWorkOptions({ reviewTime: v }), v === "off" ? "Review switched off" : "Review time saved for everyone"); };
+  const preset = (v: string, l: string) => <button type="button" className={cx("btn h-9 border border-line", time === v && "bg-active font-medium")} aria-pressed={time === v} onClick={() => saveTime(v)}>{l}</button>;
+  return (
+    <Block title="Check-in review" hint="At this time Folio asks everyone to confirm their tasks before the check-in goes out. It applies to the whole team.">
+      <div className="flex flex-wrap items-center gap-2">
+        {preset("16:30", "4:30 PM")}{preset("17:00", "5:00 PM")}{preset("off", "Off")}
+        <label className="ml-2 flex items-center gap-2 text-sm text-muted">Another time <input type="time" className="input h-9 w-auto" value={time === "off" ? "" : time} onChange={(e) => e.target.value && setTime(e.target.value)} onBlur={(e) => e.target.value && e.target.value !== initial.time && saveTime(e.target.value)} /></label>
+      </div>
+      {time !== "off" && (
+        <div className="mt-4 flex flex-wrap items-center gap-1.5 text-sm"><span className="mr-1 text-muted">On</span>
+          {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((l, i) => {
+            const d = (i + 1) % 7, on = days.includes(d);
+            return <button key={l} type="button" aria-pressed={on} className={cx("btn h-8 border border-line", on ? "bg-active font-medium" : "text-faint")} onClick={() => { const n = on ? days.filter((x) => x !== d) : [...days, d]; setDays(n); run(() => setWorkOptions({ reviewDays: n }), "Saved"); }}>{l}</button>;
+          })}
+        </div>
+      )}
+    </Block>
   );
 }
 

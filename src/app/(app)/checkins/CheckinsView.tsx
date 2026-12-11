@@ -6,6 +6,9 @@ import { Archive, Check, ChevronLeft, ChevronRight, Copy, History, Plus, Repeat,
 import { Avatar, Modal, Popover, SelectList, cx, useAction, useToast } from "@/components/ui";
 import { useSession } from "@/components/session";
 import { ClientChip, TeamChip } from "@/components/worklog/chips";
+import { SheetView } from "@/components/worklog/SheetView";
+import { ReviewStrip, type ReviewConfig } from "@/components/worklog/Review";
+import type { TaskWithMeta } from "@/lib/types";
 import { addConversion, archiveNow, deleteConversion, deleteTemplate, runTemplatesNow, saveRemarks, saveTemplate } from "@/app/actions/checkins";
 import { addDays, dateTime, dayLabel, relative } from "@/lib/time";
 import type { ArchiveRow } from "@/lib/server/checkins";
@@ -19,10 +22,13 @@ const FORMATS = [
   { id: "person", label: "By person", hint: "Who is on what (Name: > task - CODE)" },
   { id: "weekly", label: "Weekly", hint: "Tasks started in the last 7 days: completed, then pending / paused, by client" },
   { id: "gd", label: "GD style", hint: "♦ Client : N images (task) — status" },
+  { id: "sheet", label: "Sheet", hint: "The same columns as the Google Sheet. Click a cell to edit it." },
 ] as const;
+const rememberTab = (id: string) => { document.cookie = `folio-checkin-tab=${id}; path=/; max-age=31536000; samesite=lax`; };
 
 export function CheckinsView(p: {
   team: string; day: string; today: string; isMonday: boolean; tab: string;
+  sheet: TaskWithMeta[] | null; showDone: boolean; review: ReviewConfig; people: { id: string; confirmedAt: number | null }[] | null;
   formats: Record<string, string>; versions: ArchiveRow[]; latest: ArchiveRow | null;
   history: { day: string; versions: number; preview: string; remarks: string }[];
   conversions: Conv[]; trends: ConversionTrend[]; templates: Tpl[]; teams: { id: string; name: string }[];
@@ -37,7 +43,7 @@ export function CheckinsView(p: {
   const text = p.tab === "daily" && p.isMonday ? `${p.formats.daily}\n\n${p.formats.weekly}` : p.formats[p.tab] ?? p.formats.daily;
 
   return (
-    <div className="flex flex-col gap-10">
+    <div className={cx("flex flex-col", p.sheet ? "gap-5" : "gap-10")}>
       {/* team + day */}
       <div className="flex flex-wrap items-center gap-3">
         {p.teams.length > 1 && <div className="flex rounded-[var(--radius)] bg-subtle p-0.5">
@@ -56,16 +62,18 @@ export function CheckinsView(p: {
         <span className="font-display text-[var(--text-lg)] text-muted">{dayLabel(p.day, tz)}{p.isMonday && <span className="ml-2 text-[var(--accent)]">· weekly check-in day</span>}</span>
       </div>
 
+      {p.people && <ReviewStrip config={p.review} people={p.people} />}
+
+      {p.sheet ? (
+        <section className="min-w-0">
+          <Tabs p={p} href={href} text={text} />
+          <SheetView rows={p.sheet} team={p.team} showDone={p.showDone} onShowDone={(v) => router.push(href({}) + (v ? "&done=1" : ""))} />
+        </section>
+      ) : <>
       <div className="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
         {/* generated text */}
         <section className="min-w-0">
-          <div className="mb-3 flex flex-wrap items-center gap-1">
-            {FORMATS.map((f) => (
-              <Link key={f.id} href={href({ tab: f.id })} title={f.hint}
-                className={cx("btn h-8", p.tab === f.id ? "bg-active font-medium text-fg" : "text-muted")}>{f.label}</Link>
-            ))}
-            <CopyButton text={text} className="ml-auto" />
-          </div>
+          <Tabs p={p} href={href} text={text} />
           <div className="panel relative overflow-hidden rounded-[var(--radius-lg)] border border-line bg-card shadow-[var(--shadow-sm)]">
             <div className="flex items-center gap-2 border-b border-line px-4 py-2 text-xs text-faint">
               <TeamChip team={p.team} /> {FORMATS.find((f) => f.id === p.tab)?.hint}
@@ -81,6 +89,19 @@ export function CheckinsView(p: {
       {conversions && <Conversions day={p.day} rows={p.conversions} trends={p.trends} templates={p.templates.filter((t) => t.kind === "conversion" && t.active)} />}
       <DailyTasks templates={p.templates} />
       <HistoryList team={p.team} history={p.history} current={p.day} href={href} />
+      </>}
+    </div>
+  );
+}
+
+function Tabs({ p, href, text }: { p: { tab: string }; href: (o: { tab?: string }) => string; text: string }) {
+  return (
+    <div className="mb-3 flex flex-wrap items-center gap-1">
+      {FORMATS.map((f) => (
+        <Link key={f.id} href={href({ tab: f.id })} title={f.hint} onClick={() => rememberTab(f.id)}
+          className={cx("btn h-8", p.tab === f.id ? "bg-active font-medium text-fg" : "text-muted")}>{f.label}</Link>
+      ))}
+      <CopyButton text={text} className="ml-auto" label={p.tab === "sheet" ? "Copy check-in" : "Copy"} />
     </div>
   );
 }

@@ -352,4 +352,32 @@ CREATE TABLE themes (
   created_at INTEGER NOT NULL
 );
 `,
+  // 3: accounts (id + password), sign-up requests, end-of-day check-in reviews
+  `
+CREATE TABLE accounts (
+  user_id TEXT PRIMARY KEY REFERENCES users(id),
+  login_id TEXT NOT NULL,
+  pass TEXT,                              -- scrypt hash; NULL = can't sign in until the admin sets one
+  must_change INTEGER NOT NULL DEFAULT 0,
+  session_v INTEGER NOT NULL DEFAULT 1,   -- +1 signs the person out everywhere
+  last_login_at INTEGER
+);
+CREATE UNIQUE INDEX accounts_login ON accounts(login_id);
+
+CREATE TABLE signup_requests (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  login_id TEXT NOT NULL,
+  pass TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE UNIQUE INDEX signup_requests_login ON signup_requests(login_id);
+
+CREATE TABLE checkin_reviews (
+  user_id TEXT NOT NULL REFERENCES users(id),
+  day TEXT NOT NULL,
+  confirmed_at INTEGER NOT NULL,
+  PRIMARY KEY (user_id, day)
+);
+`,
 ];

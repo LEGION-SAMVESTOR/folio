@@ -4,12 +4,14 @@ import { Copy, DatabaseBackup, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { Avatar, cx, useAction } from "@/components/ui";
 import { useSession } from "@/components/session";
 import {
-  addAnnouncement, addUser, addWebhook, backupNow, createApiToken, removeWebhook, restoreFromBackup, revokeApiToken, saveSetting,
-  setAnnouncementActive, updateUser,
+  addAnnouncement, addWebhook, backupNow, createApiToken, removeWebhook, restoreFromBackup, revokeApiToken, saveSetting,
+  setAnnouncementActive,
 } from "@/app/actions/admin";
-import { PALETTE, type User } from "@/lib/types";
+import type { User } from "@/lib/types";
 import { dateTime, relative } from "@/lib/time";
 import type { BackupInfo } from "@/lib/backup";
+import type { AccountInfo, SignupRequest } from "@/lib/server/accounts";
+import { People } from "./People";
 import { WorkSetup, type WorkSetupProps } from "./WorkSetup";
 
 const fmtBytes = (n: number) => (n > 1e9 ? `${(n / 1e9).toFixed(2)} GB` : n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.round(n / 1e3)} KB`);
@@ -17,7 +19,7 @@ const TABS = ["People", "Work setup", "Workspace", "Announcements", "Backups", "
 
 export function AdminPanel(p: {
   work: WorkSetupProps;
-  users: User[]; settings: { workspace_name: string; allow_self_signup: string };
+  users: User[]; accounts: AccountInfo[]; requests: SignupRequest[]; settings: { workspace_name: string; allow_self_signup: string };
   announcements: any[]; backups: BackupInfo[]; backupExtra: string; webhooks: any[]; tokens: any[];
   lan: { url: string; qr: string }[]; storage: { db: number; uploads: number }; stats: { k: string; n: number }[];
 }) {
@@ -28,7 +30,7 @@ export function AdminPanel(p: {
         {TABS.map((t) => <button key={t} onClick={() => setTab(t)} className={cx("border-b-2 px-1 pb-2 text-sm", tab === t ? "border-[var(--text)] font-medium" : "border-transparent text-muted hover:text-[var(--text)]")}>{t}</button>)}
       </nav>
       <div className="max-w-[900px]">
-        {tab === "People" && <People users={p.users} />}
+        {tab === "People" && <People users={p.users} accounts={p.accounts} requests={p.requests} />}
         {tab === "Work setup" && <WorkSetup {...p.work} />}
         {tab === "Workspace" && <Workspace settings={p.settings} storage={p.storage} stats={p.stats} />}
         {tab === "Announcements" && <AnnouncementsAdmin items={p.announcements} />}
@@ -37,38 +39,6 @@ export function AdminPanel(p: {
         {tab === "Network" && <Network lan={p.lan} />}
       </div>
     </>
-  );
-}
-
-function People({ users }: { users: User[] }) {
-  const { run } = useAction();
-  const { me, teamList } = useSession();
-  const [name, setName] = useState("");
-  return (
-    <div className="flex flex-col gap-4">
-      <form className="flex gap-2" onSubmit={async (e) => { e.preventDefault(); if (name.trim() && (await run(() => addUser(name.trim()), "Person added")) !== undefined) setName(""); }}>
-        <input className="input flex-1" placeholder="Full name of a new person" value={name} onChange={(e) => setName(e.target.value)} />
-        <button className="btn btn-primary" disabled={!name.trim()}><Plus size={14} />Add person</button>
-      </form>
-      <div className="card divide-y divide-[var(--border)]">
-        {users.map((u) => (
-          <div key={u.id} className={cx("flex flex-wrap items-center gap-3 px-4 py-2.5", !u.active && "opacity-50")}>
-            <Avatar user={u} size={28} />
-            <input className="min-w-[160px] flex-1 bg-transparent font-medium outline-none" defaultValue={u.name}
-              onBlur={(e) => e.target.value.trim() && e.target.value !== u.name && run(() => updateUser(u.id, { name: e.target.value.trim() }), "Renamed")} />
-            <div className="flex gap-1">
-              {PALETTE.slice(0, 8).map((c) => <button key={c} onClick={() => run(() => updateUser(u.id, { color: c }))} className={cx("h-4 w-4 rounded-full", u.color === c && "ring-2 ring-offset-1 ring-[var(--accent)]")} style={{ background: c }} />)}
-            </div>
-            <select className="input h-7 w-auto py-0 text-sm" value={u.team ?? ""} onChange={(e) => run(() => updateUser(u.id, { team: e.target.value || null }))} title="Team (used to pick their default check-in)">
-              <option value="">No team</option>{teamList.map((t) => <option key={t.id} value={t.id}>{t.id}</option>)}{u.team && !teamList.some((t) => t.id === u.team) && <option value={u.team}>{u.team} (off)</option>}
-            </select>
-            <label className="flex items-center gap-1 text-sm"><input type="checkbox" checked={!!u.is_admin} onChange={(e) => run(() => updateUser(u.id, { is_admin: e.target.checked }))} />Admin</label>
-            <button className="btn text-sm" disabled={u.id === me.id} onClick={() => run(() => updateUser(u.id, { active: !u.active }))}>{u.active ? "Deactivate" : "Reactivate"}</button>
-          </div>
-        ))}
-      </div>
-      <p className="text-xs text-faint">Deactivated people disappear from the login list and pickers; their history stays. Login is “pick your name” — fine on a trusted office network, but anyone on the network can choose any name.</p>
-    </div>
   );
 }
 
@@ -81,7 +51,7 @@ function Workspace({ settings, storage, stats }: { settings: { workspace_name: s
       </label>
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" defaultChecked={settings.allow_self_signup === "1"} onChange={(e) => run(() => saveSetting("allow_self_signup", e.target.checked ? "1" : "0"), "Saved")} />
-        Let new people add themselves on the login screen
+        Let new people ask for an account on the login screen (you still have to accept each one)
       </label>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {stats.map((s) => <div key={s.k} className="card px-4 py-3"><div className="text-xs capitalize text-faint">{s.k}</div><div className="text-xl font-semibold">{s.n}</div></div>)}

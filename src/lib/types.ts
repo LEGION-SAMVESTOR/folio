@@ -39,6 +39,9 @@ export type Task = {
 
 export type TaskWithMeta = Task & { client_name: string; client_color: string; client_code: string | null; client_kind: string; client_sort: number; assignees: string[]; entry_count: number; minutes: number; last_entry_at: number | null };
 
+/** One change made to several ticked tasks (bulk edit). */
+export type BulkPatch = { status?: string; due_date?: string | null; addAssignee?: string; removeAssignee?: string };
+
 export type Entry = {
   id: string; task_id: string; author_id: string; type: EntryType; minutes: number | null; content: string;
   text: string; created_at: number; edited_at: number | null; deleted_at: number | null; deleted_by: string | null;

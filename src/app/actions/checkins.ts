@@ -7,6 +7,7 @@ import { isValidDay } from "@/lib/time";
 import { isTeam, DEFAULT_STATUSES, type StatusDef } from "@/lib/workcfg";
 import { archiveCheckin, latestArchive, today } from "@/lib/server/checkins";
 import { logActivity } from "@/lib/activity";
+import { confirmDay } from "@/lib/server/review";
 import { spawnDailyTasks } from "@/lib/server/daily";
 
 const refresh = () => revalidatePath("/", "layout");
@@ -152,19 +153,33 @@ async function setCodeOrder__impl(codes: string[]) {
   refresh();
 }
 
-async function setWorkOptions__impl(o: { timeTracking?: boolean; bullet?: string; teams?: string[]; conversions?: boolean }) {
+async function setWorkOptions__impl(o: { timeTracking?: boolean; bullet?: string; teams?: string[]; conversions?: boolean; reviewTime?: string; reviewDays?: number[] }) {
   await requireAdmin();
   if (o.teams !== undefined) {
     const teams = o.teams.filter(isTeam);
     if (!teams.length) throw new Error("Keep at least one team switched on");
     setSetting("teams_enabled", JSON.stringify(teams));
   }
+  if (o.reviewTime !== undefined) {
+    if (o.reviewTime !== "off" && !/^([01]\d|2[0-3]):[0-5]\d$/.test(o.reviewTime)) throw new Error("Pick a valid time");
+    setSetting("review_time", o.reviewTime);
+  }
+  if (o.reviewDays !== undefined) setSetting("review_days", JSON.stringify(o.reviewDays.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6)));
   if (o.conversions !== undefined) setSetting("conversions", o.conversions ? "1" : "0");
   if (o.timeTracking !== undefined) setSetting("time_tracking", o.timeTracking ? "1" : "0");
   if (o.bullet !== undefined) setSetting("checkin_bullet", o.bullet === "" ? "" : o.bullet === "-" ? "- " : "• ");
   refresh();
 }
 
+/** "My tasks are right for today's check-in." */
+async function confirmReview__impl() {
+  const me = await requireMe();
+  confirmDay(me.id, today());
+  refresh();
+  return true;
+}
+
+export const confirmReview = safe(confirmReview__impl);
 export const archiveNow = safe(archiveNow__impl);
 export const saveRemarks = safe(saveRemarks__impl);
 export const addConversion = safe(addConversion__impl);

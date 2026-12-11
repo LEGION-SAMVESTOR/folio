@@ -10,7 +10,7 @@ import { addDays, todayKey } from "@/lib/time";
 import { TIMEZONE } from "@/lib/config";
 import { loadStatuses } from "@/lib/server/workconf";
 import { PARKED_STATUSES, doneDateFor, isTeam, statusDef, statusesFor } from "@/lib/workcfg";
-import { PALETTE, type Client, type Entry, type Task } from "@/lib/types";
+import { PALETTE, type BulkPatch, type Client, type Entry, type Task } from "@/lib/types";
 
 const refresh = () => revalidatePath("/", "layout");
 const clean = (s: unknown, max = 500) => String(s ?? "").trim().slice(0, max);
@@ -197,6 +197,25 @@ async function updateTask__impl(id: string, patch: Partial<{
   if (other.length && !personal) logActivity(me.id, "task.updated", { taskId: id, clientId, summary: title, meta: { changes: Object.fromEntries(other.map((k) => [k, changes[k]])) } });
   if (changes.title) indexDoc("task", id, title, "");
   refresh();
+}
+
+/** Same change on several tasks. Each follows the normal edit rules; the ones that can't change are reported back. */
+async function bulkUpdate__impl(ids: string[], patch: BulkPatch): Promise<{ done: number; failed: string[] }> {
+  await requireMe();
+  let done = 0;
+  const failed: string[] = [];
+  for (const id of [...new Set(ids)].slice(0, 200)) {
+    try {
+      if (patch.status !== undefined) await updateTask__impl(id, { status: patch.status });
+      if (patch.due_date !== undefined) await updateTask__impl(id, { due_date: patch.due_date });
+      if (patch.addAssignee) await setAssignees__impl(id, [...taskAssignees(id), patch.addAssignee]);
+      if (patch.removeAssignee) await setAssignees__impl(id, taskAssignees(id).filter((u) => u !== patch.removeAssignee));
+      done++;
+    } catch (e) {
+      failed.push(`${get<{ title: string }>("SELECT title FROM tasks WHERE id = ?", id)?.title ?? "Task"} (${(e as Error).message})`);
+    }
+  }
+  return { done, failed };
 }
 
 function spawnNextRecurrence(task: Task, assignees: string[], actorId: string) {
@@ -392,6 +411,7 @@ export const updateClient = safe(updateClient__impl);
 export const createTask = safe(createTask__impl);
 export const findParkedTask = safe(findParkedTask__impl);
 export const updateTask = safe(updateTask__impl);
+export const bulkUpdate = safe(bulkUpdate__impl);
 export const setAssignees = safe(setAssignees__impl);
 export const deleteTask = safe(deleteTask__impl);
 export const restoreTask = safe(restoreTask__impl);

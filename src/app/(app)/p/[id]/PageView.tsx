@@ -193,7 +193,7 @@ export function PageView({ page, level, crumbs, childPages, comments, backlinks,
         {database ? (
           <div className="mt-4 pb-16"><DatabaseView data={database} /></div>
         ) : (
-          <div className="-mx-[54px] mt-2">
+          <div className="-mx-[var(--bn-pad)] mt-2">
             <CollabEditor
               docName={`page:${page.id}`} editable={canEdit} onPresence={onPresence} restoreBlocks={restore}
               onReady={(api) => { editorApi.current = api; }}

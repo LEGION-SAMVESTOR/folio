@@ -32,11 +32,11 @@ export default async function Home() {
     <div className="mx-auto w-full max-w-[1200px] px-6 pb-24 pt-12 md:px-12">
       <HomeGreeting name={me.name} />
       <Announcements items={activeAnnouncements()} />
-      <div className="mt-6 grid gap-3 sm:grid-cols-4">
+      <div className={`mt-6 grid gap-3 ${timeTrackingOn() ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}>
         <Stat href="/tasks" label="My open tasks" value={open.length} />
         <Stat href="/tasks" label="Due today / overdue" value={focus.length} warn={focus.length > 0} />
         <Stat href={`/day/${today}`} label="Entries today" value={myEntriesToday.length} />
-        {timeTrackingOn() ? <Stat href={`/day/${today}`} label="Logged today" value={minutesToday ? minutesLabel(minutesToday) : "0m"} /> : <Stat href={`/day/${today}`} label="Entries today" value={myEntriesToday.length} />}
+        {timeTrackingOn() ? <Stat href={`/day/${today}`} label="Logged today" value={minutesToday ? minutesLabel(minutesToday) : "0m"} /> : null}
       </div>
       {recentPages.length > 0 && (
         <div className="mt-8">

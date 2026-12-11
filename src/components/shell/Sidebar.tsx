@@ -4,8 +4,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, Fragment, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Briefcase, CalendarDays, ChevronRight, ChevronsLeft, ChevronsRight, Copy, Database, FileText, Home, Inbox, LayoutTemplate, Lock, LogOut,
-  Menu, Monitor, Moon, MoreHorizontal, Plus, Search, Settings, Star, Sun, Trash2, Users, CheckSquare, Link2, UserRound, ClipboardCheck, ListTodo, Palette,
-  Keyboard,
+  Monitor, Moon, MoreHorizontal, Plus, Search, Settings, Star, Sun, Trash2, Users, CheckSquare, Link2, UserRound, ClipboardCheck, ListTodo, Palette,
+  Keyboard, KeyRound,
 } from "lucide-react";
 import { useSession } from "../session";
 import { Avatar, cx, MenuItem, Popover, useAction } from "../ui";
@@ -34,7 +34,7 @@ function useSidebarDisplay(): "both" | "icons" | "labels" {
   return v;
 }
 
-export function Sidebar({ pages, favorites, unread, workspace, sections }: { pages: TreePage[]; favorites: Fav[]; unread: number; workspace: string; sections?: string[] }) {
+export function Sidebar({ pages, favorites, unread, requests = 0, workspace, sections }: { pages: TreePage[]; favorites: Fav[]; unread: number; requests?: number; workspace: string; sections?: string[] }) {
   const { me } = useSession();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -42,6 +42,11 @@ export function Sidebar({ pages, favorites, unread, workspace, sections }: { pag
   const display = useSidebarDisplay();
   const pathname = usePathname();
   useEffect(() => setMobileOpen(false), [pathname]);
+  useEffect(() => {
+    const show = () => setMobileOpen(true); // the phone bar's Menu button
+    window.addEventListener("folio-menu", show);
+    return () => window.removeEventListener("folio-menu", show);
+  }, []);
   useEffect(() => {
     try { setCollapsed(localStorage.getItem("folio-sidebar") === "0"); } catch {}
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
@@ -118,7 +123,6 @@ export function Sidebar({ pages, favorites, unread, workspace, sections }: { pag
 
   return (
     <RailCtx.Provider value={rail}>
-      <button className="no-print icon-btn fixed left-2 top-2 z-40 h-7 w-7 md:hidden" onClick={() => setMobileOpen(true)}><Menu size={16} /></button>
       <aside data-rail={rail || undefined} className={cx(
         "sidebar no-print group/sb flex h-full shrink-0 flex-col border-r border-line bg-sidebar text-[14px] transition-[width] duration-[var(--dur-fast,150ms)]",
         rail ? "w-[60px]" : "w-[var(--sidebar-w)]",
@@ -152,7 +156,7 @@ export function Sidebar({ pages, favorites, unread, workspace, sections }: { pag
             {on("trash") && <NavLink href="/trash" icon={<Trash2 size={16} />}>Trash</NavLink>}
             <NavLink href="/settings" icon={<Palette size={16} />}>Appearance</NavLink>
             <NavLink href="/shortcuts" icon={<Keyboard size={16} />}>Shortcuts</NavLink>
-            {me.is_admin ? <NavLink href="/admin" icon={<Settings size={16} />}>Admin</NavLink> : null}
+            {me.is_admin ? <NavLink href="/admin" icon={<Settings size={16} />} badge={requests}>Admin</NavLink> : null}
           </div>
         </div>
       </aside>
@@ -168,7 +172,7 @@ function UserMenu({ workspace }: { workspace: string }) {
   const [theme, setTheme] = useState<Theme>("system");
   useEffect(() => setTheme(getTheme()), []);
   return (
-    <Popover width={240} trigger={({ toggle }) => (
+    <Popover width={272} trigger={({ toggle }) => (
       rail ? (
         <button onClick={toggle} title={`${me.name} · ${workspace}`} className="flex h-9 w-9 items-center justify-center rounded-md hover:bg-hover">
           <Avatar user={me} size={24} />
@@ -192,8 +196,8 @@ function UserMenu({ workspace }: { workspace: string }) {
           </div>
           <div className="my-1 border-t border-line" />
           <MenuItem icon={<UserRound size={14} />} onClick={() => { close(); router.push(`/people/${me.id}`); }}>My profile</MenuItem>
-          <MenuItem icon={<Users size={14} />} onClick={() => logout()}>Switch person</MenuItem>
-          <MenuItem icon={<LogOut size={14} />} onClick={() => logout()}>Log out</MenuItem>
+          <MenuItem icon={<KeyRound size={14} />} onClick={() => { close(); router.push("/password"); }}>Change password</MenuItem>
+          <MenuItem icon={<LogOut size={14} />} onClick={() => logout()}>Sign out</MenuItem>
         </>
       )}
     </Popover>

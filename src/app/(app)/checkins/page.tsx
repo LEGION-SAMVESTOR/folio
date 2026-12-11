@@ -7,11 +7,14 @@ import { TIMEZONE } from "@/lib/config";
 import { TEAMS, type Team } from "@/lib/workcfg";
 import { enabledTeams } from "@/lib/server/workconf";
 import { archiveDays, conversionsFor, generateCheckin, latestArchive, type ArchiveRow } from "@/lib/server/checkins";
+import { cookies } from "next/headers";
+import { listTasks } from "@/lib/server/queries";
+import { reviewConfig, reviewPeople } from "@/lib/server/review";
 import { CheckinsView, type ConversionTrend } from "./CheckinsView";
 
 export const metadata = { title: "Check-ins" };
 
-export default async function CheckinsPage({ searchParams }: { searchParams: Promise<{ team?: string; day?: string; tab?: string }> }) {
+export default async function CheckinsPage({ searchParams }: { searchParams: Promise<{ team?: string; day?: string; tab?: string; done?: string }> }) {
   const me = await requireMe();
   const sp = await searchParams;
   const today = todayKey(TIMEZONE);
@@ -19,6 +22,11 @@ export default async function CheckinsPage({ searchParams }: { searchParams: Pro
   const pick = (t: unknown) => teams.find((x) => x === t);
   const team: Team = pick(sp.team) ?? pick(me.team) ?? teams[0];
   const day = sp.day && isValidDay(sp.day) && sp.day <= today ? sp.day : today;
+
+  // people who prefer the sheet get it straight away (remembered when they pick a layout)
+  const tab = sp.tab ?? ((await cookies()).get("folio-checkin-tab")?.value === "sheet" ? "sheet" : team === "GD" ? "gd" : "daily");
+  const showDone = sp.done === "1";
+  const sheet = tab === "sheet" ? listTasks({ scope: "all", userId: me.id, kind: "work", team, includeDone: showDone }).sort((a, b) => a.number - b.number) : null;
 
   const formats = {
     daily: generateCheckin(team, day, "daily"),
@@ -48,7 +56,8 @@ export default async function CheckinsPage({ searchParams }: { searchParams: Pro
       subtitle="Generated from the task list. No more copying rows around: change a task, and the check-in follows.">
       <CheckinsView
         team={team} day={day} today={today} isMonday={weekday(day) === 1}
-        tab={sp.tab ?? (team === "GD" ? "gd" : "daily")}
+        tab={tab} sheet={sheet} showDone={showDone}
+        review={reviewConfig()} people={day === today ? reviewPeople(day) : null}
         formats={formats} versions={versions} latest={latestArchive(team, day) ?? null}
         history={history} conversions={conversions} trends={[...trends.values()]} templates={templates}
         teams={TEAMS.filter((t) => teams.includes(t.id)).map((t) => ({ id: t.id, name: t.name }))}

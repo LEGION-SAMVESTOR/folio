@@ -2,10 +2,11 @@ import { all, get, getSetting, now, run, setSetting } from "./db";
 import { makeBackup, listBackups } from "./backup";
 import { notify } from "./activity";
 import { TIMEZONE } from "./config";
-import { addDays, dayKey, timeOfDay } from "./time";
+import { addDays, dayKey, timeOfDay, weekday } from "./time";
 import { spawnDailyTasks } from "./server/daily";
 import { archiveCheckin, checkinTasks } from "./server/checkins";
 import { enabledTeams } from "./server/workconf";
+import { reviewConfig, reviewPeople } from "./server/review";
 import { writeSnapshotFiles } from "./server/checkinSnapshot";
 
 const g = globalThis as unknown as { __folioJobs?: boolean };
@@ -21,6 +22,7 @@ function tick() {
   try { backups(); } catch (e) { console.error("[jobs] backup", e); }
   try { reminders(); } catch (e) { console.error("[jobs] reminders", e); }
   try { dueToday(); } catch (e) { console.error("[jobs] due", e); }
+  try { reviewReminder(); } catch (e) { console.error("[jobs] review", e); }
   try { dailyTasks(); } catch (e) { console.error("[jobs] daily tasks", e); }
   try { autoArchive(); } catch (e) { console.error("[jobs] archive", e); }
   try { snapshotFiles(); } catch (e) { console.error("[jobs] check-in snapshot", e); }
@@ -67,6 +69,19 @@ function dueToday() {
      WHERE t.deleted_at IS NULL AND t.status NOT IN ('done','cancelled') AND t.kind != 'personal' AND t.due_date = ?`, today);
   for (const r of rows) notify([r.user_id], null, { kind: "reminder", targetType: "task", targetId: r.id, title: `Due today: ${r.title}` });
   void get;
+}
+
+/** Once a day at the team's review time: an inbox reminder for everyone who hasn't confirmed their tasks. */
+function reviewReminder() {
+  const t = now();
+  const today = dayKey(t, TIMEZONE);
+  const { time, days } = reviewConfig();
+  if (!time || !days.includes(weekday(today)) || getSetting("review_notified_day") === today) return;
+  const clock = new Intl.DateTimeFormat("en-GB", { timeZone: TIMEZONE, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(t);
+  if (clock < time) return;
+  setSetting("review_notified_day", today);
+  const ids = reviewPeople(today).filter((p) => !p.confirmedAt).map((p) => p.id);
+  notify(ids, null, { kind: "review", targetType: "checkins", title: "Time to review your tasks for today's check-in" });
 }
 
 function localHour(t: number): number {

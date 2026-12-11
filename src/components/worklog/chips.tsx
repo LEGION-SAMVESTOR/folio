@@ -1,5 +1,6 @@
 "use client";
 import { ENTRY_TYPES, PRIORITIES } from "@/lib/types";
+import { taskAge } from "@/lib/taskage";
 import { useSession } from "../session";
 import { cx } from "../ui";
 
@@ -59,6 +60,21 @@ export function ClientChip({ name, color, code, kind, logo, className, short }: 
       {code && !short && <span className="font-semibold">{code}</span>}
       <span className="truncate">{label}</span>
       {kind === "internal" && <span className="ml-0.5 rounded-sm border border-current px-1 text-[10px] uppercase leading-[14px] opacity-70">internal</span>}
+    </span>
+  );
+}
+
+/** "34d": how long an open task has sat in its status. Grey, then amber, then red. */
+export function AgeChip({ task, className }: { task: { status: string; status_changed_at: number | null; created_at: number }; className?: string }) {
+  const { status, tz } = useSession();
+  const def = status(task.status);
+  const a = taskAge(task, def.kind, tz);
+  if (!a) return null;
+  const c = a.level === "red" ? "var(--danger)" : a.level === "amber" ? "color-mix(in srgb, var(--warning) 62%, var(--fg))" : "var(--fg-muted)";
+  return (
+    <span className={cx("chip age-chip tabular-nums", className)} data-age={a.level} title={`${def.label} for ${a.days} ${a.days === 1 ? "day" : "days"}`}
+      style={{ color: c, background: a.level === "fresh" ? "var(--bg-subtle)" : a.level === "red" ? "color-mix(in srgb, var(--danger) 12%, transparent)" : "color-mix(in srgb, var(--warning) 18%, transparent)" }}>
+      {a.days}d
     </span>
   );
 }

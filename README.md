@@ -20,7 +20,14 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3300. The first person to sign in becomes the admin.
+Open http://localhost:3300. The first time, Folio shows **Set up sign-in**: type the code from `data/setup-code.txt` and choose the admin's ID and password.
+
+## Accounts
+
+- **Ask for an account**: anyone can fill it in on the sign-in screen. It does nothing until an admin accepts it in **Admin → People**.
+- **Add person** (Admin → People): the admin picks the ID and Folio makes a temporary password. The person chooses their own on first sign-in.
+- **Forgot a password:** Admin → People → **Reset login**. If the admin forgets theirs, run `npm run reset-admin` on the server.
+- Five wrong tries locks that ID for a minute.
 
 ## Run it for the office (production)
 
@@ -76,7 +83,7 @@ Folio then starts with Windows and restarts itself if it stops. `pm2 logs folio`
 
 ## Security note
 
-Login is "pick your name", with no passwords. That's fine on a trusted office network, but anyone who can reach the server can choose any name. The access rules stop accidental edits, not deliberate impersonation. Every action is still logged under the chosen name. Don't expose port 3300 to the internet.
+Sign-in is an ID and password (stored hashed), and an admin has to accept every account. Passwords travel over plain HTTP unless the server sits behind HTTPS, so keep port 3300 inside the office network or put an HTTPS proxy in front.
 
 ## Stack
 

@@ -23,7 +23,7 @@ export default async function MyTasks({ searchParams }: { searchParams: Promise<
     <Link href={(() => { const q = new URLSearchParams(); if (id !== "mine") q.set("show", id); if (sp.status) q.set("status", sp.status); if (sp.hold) q.set("hold", sp.hold); const s = q.toString(); return s ? `/tasks?${s}` : "/tasks"; })()} className={cx("btn", show === id && "bg-active font-medium")}>{label}</Link>
   );
   return (
-    <PageShell title="My tasks" icon={<CheckSquare size={28} />} subtitle="Tasks you created or are assigned to" actions={<NewTaskButton />}>
+    <PageShell wide title="My tasks" icon={<CheckSquare size={28} />} subtitle="Tasks you created or are assigned to" actions={<NewTaskButton />}>
       <div className="mb-2 flex flex-wrap items-center gap-3"><div className="flex gap-1">{tab("mine", "All mine")}{tab("assigned", "Assigned to me")}{tab("created", "Created by me")}</div><div className="[&>div]:mb-0"><TaskFilters mine hideHold={sf.hideHold} /></div></div>
       <TaskViews tasks={tasks} storageKey="folio-view-mytasks" defaultView={getPrefs(me.id).taskView} />
     </PageShell>

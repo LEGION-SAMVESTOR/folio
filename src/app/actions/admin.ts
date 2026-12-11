@@ -3,22 +3,65 @@ import { safe } from "@/lib/safe-action";
 import crypto from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { requireAdmin, requireMe } from "@/lib/server/session";
-import { get, now, run, setSetting, uid } from "@/lib/db";
-import { PALETTE } from "@/lib/types";
+import { get, now, run, setSetting, tx, uid } from "@/lib/db";
+import { cleanLoginId, hashPassword, loginIdProblem, tempPassword } from "@/lib/password";
+import { createPerson, loginIdTaken, setAccount } from "@/lib/server/accounts";
 import { makeBackup, restoreBackup } from "@/lib/backup";
 import { logActivity } from "@/lib/activity";
 
 const refresh = () => revalidatePath("/", "layout");
 
-async function addUser__impl(name: string, isAdmin = false) {
+/** Makes a person with an ID and a temporary password (returned once, for the admin to pass on). */
+async function addUser__impl(name: string, loginIdRaw: string, isAdmin = false) {
   const me = await requireAdmin();
   const n = name.trim().slice(0, 60);
+  const loginId = cleanLoginId(loginIdRaw);
   if (!n) throw new Error("Name required");
+  const p = loginIdProblem(loginId);
+  if (p) throw new Error(p);
+  if (loginIdTaken(loginId)) throw new Error("That ID is already taken");
   if (get("SELECT 1 FROM users WHERE lower(name) = lower(?) AND active = 1", n)) throw new Error("Someone already has that name");
-  const count = get<{ n: number }>("SELECT count(*) AS n FROM users")?.n ?? 0;
-  const id = uid();
-  run("INSERT INTO users (id, name, color, is_admin, active, created_at) VALUES (?,?,?,?,1,?)", id, n, PALETTE[count % PALETTE.length], isAdmin ? 1 : 0, now());
+  const password = tempPassword();
+  tx(() => createPerson({ name: n, loginId, pass: hashPassword(password), admin: isAdmin, mustChange: true }));
   logActivity(me.id, "user.added", { summary: n });
+  refresh();
+  return { name: n, loginId, password };
+}
+
+/** Sets a person's ID and gives them a new temporary password. Signs them out everywhere. */
+async function resetLogin__impl(userId: string, loginIdRaw: string) {
+  const me = await requireAdmin();
+  const u = get<{ name: string }>("SELECT name FROM users WHERE id = ?", userId);
+  if (!u) throw new Error("Person not found");
+  if (userId === me.id) throw new Error("Change your own password from the menu under your name");
+  const loginId = cleanLoginId(loginIdRaw);
+  const p = loginIdProblem(loginId);
+  if (p) throw new Error(p);
+  if (loginIdTaken(loginId, userId)) throw new Error("That ID is already taken");
+  const password = tempPassword();
+  setAccount(userId, { loginId, pass: hashPassword(password), mustChange: true });
+  refresh();
+  return { name: u.name, loginId, password };
+}
+
+async function acceptRequest__impl(id: string, team: string | null) {
+  const me = await requireAdmin();
+  const r = get<{ name: string; login_id: string; pass: string }>("SELECT * FROM signup_requests WHERE id = ?", id);
+  if (!r) throw new Error("That request is already handled");
+  let name = r.name;
+  for (let i = 2; get("SELECT 1 FROM users WHERE lower(name) = lower(?) AND active = 1", name); i++) name = `${r.name} (${i})`;
+  tx(() => {
+    const userId = createPerson({ name, loginId: r.login_id, pass: r.pass });
+    if (team && ["SD", "CRO", "GD"].includes(team)) run("UPDATE users SET team = ? WHERE id = ?", team, userId);
+    run("DELETE FROM signup_requests WHERE id = ?", id);
+  });
+  logActivity(me.id, "user.added", { summary: name });
+  refresh();
+}
+
+async function declineRequest__impl(id: string) {
+  await requireAdmin();
+  run("DELETE FROM signup_requests WHERE id = ?", id);
   refresh();
 }
 
@@ -39,6 +82,7 @@ async function updateUser__impl(id: string, patch: { name?: string; color?: stri
   if (patch.team !== undefined) { sets.push("team = ?"); params.push(["SD", "CRO", "GD"].includes(String(patch.team)) ? patch.team : null); }
   if (!sets.length) return;
   run(`UPDATE users SET ${sets.join(", ")} WHERE id = ?`, ...params, id);
+  if (patch.active === false) run("UPDATE accounts SET session_v = session_v + 1 WHERE user_id = ?", id);
   refresh();
 }
 
@@ -105,6 +149,9 @@ async function revokeApiToken__impl(id: string) {
 }
 
 export const addUser = safe(addUser__impl);
+export const resetLogin = safe(resetLogin__impl);
+export const acceptRequest = safe(acceptRequest__impl);
+export const declineRequest = safe(declineRequest__impl);
 export const updateUser = safe(updateUser__impl);
 export const saveSetting = safe(saveSetting__impl);
 export const addAnnouncement = safe(addAnnouncement__impl);

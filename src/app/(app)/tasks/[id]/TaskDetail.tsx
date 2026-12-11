@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { Avatar, AvatarStack, cx, MenuItem, Popover, SelectList, useAction } from "@/components/ui";
 import { useSession } from "@/components/session";
-import { ClientChip, PriorityChip, StatusChip, TeamChip } from "@/components/worklog/chips";
+import { AgeChip, ClientChip, PriorityChip, StatusChip, TeamChip } from "@/components/worklog/chips";
 import { WorkLog } from "@/components/worklog/WorkLog";
 import { Comments } from "@/components/worklog/Comments";
 import { describeActivity } from "@/components/worklog/activity";
@@ -27,9 +27,11 @@ const CollabEditor = dynamic(() => import("@/components/editor/CollabEditor").th
   ssr: false, loading: () => <div className="h-10" />,
 });
 
-export function TaskDetail({ task, access, entries, comments, activity, favorite, views }: {
+export function TaskDetail({ task, access, entries, comments, activity, favorite, views, panel }: {
   task: TaskWithMeta; access: TaskAccess; entries: (Entry & { revisions: number })[]; comments: CommentRow[];
   activity: ActivityRow[]; favorite: boolean; views: { count: number; recent: { user_id: string; at: number }[] };
+  /** Set when shown in the side panel beside a list. */
+  panel?: { close: () => void; open: (id: string) => void };
 }) {
   const { me, userMap, users, orderedClients, tz, status, statusesForTeam, timeTracking, teamList } = useSession();
   const changeStatus = useStatusChange();
@@ -47,9 +49,9 @@ export function TaskDetail({ task, access, entries, comments, activity, favorite
   const roleText = { creator: "You created this task", assignee: "You're assigned", admin: "Admin access", viewer: "View only" }[access.role];
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] px-6 pb-32 pt-4 md:px-12">
+    <div className={panel ? "w-full px-10 pb-24 pt-4" : "mx-auto w-full max-w-[1200px] px-6 pb-32 pt-4 md:px-12"}>
       {/* top bar */}
-      <div className="no-print mb-8 flex items-center gap-2 text-sm text-muted">
+      <div className="no-print mb-8 flex flex-wrap items-center gap-2 text-sm text-muted max-md:mb-4">
         {personal ? <><Link href="/todos" className="flex items-center gap-1 hover:text-fg"><Lock size={13} />Personal to-dos</Link>/</> : <>
           <Link href="/clients" className="hover:text-fg">Clients</Link>/
           <Link href={`/clients/${task.client_id}`} className="hover:text-fg"><ClientChip name={task.client_name} color={task.client_color} code={task.client_code} kind={task.client_kind} /></Link>/
@@ -68,16 +70,16 @@ export function TaskDetail({ task, access, entries, comments, activity, favorite
           <Popover align="end" trigger={({ toggle }) => <button className="icon-btn" onClick={toggle}><MoreHorizontal size={16} /></button>}>
             {(close) => (
               <>
-                <MenuItem icon={<Link2 size={14} />} onClick={() => { close(); navigator.clipboard?.writeText(location.href); }}>Copy link</MenuItem>
-                <MenuItem icon={<Copy size={14} />} onClick={async () => { close(); const id = await run(() => duplicateTask(task.id)); if (id) router.push(`/tasks/${id}`); }}>Duplicate</MenuItem>
-                <MenuItem icon={<Printer size={14} />} onClick={() => { close(); setTimeout(() => print(), 50); }}>Print / save as PDF</MenuItem>
+                <MenuItem icon={<Link2 size={14} />} onClick={() => { close(); navigator.clipboard?.writeText(`${location.origin}/tasks/${task.id}`); }}>Copy link</MenuItem>
+                <MenuItem icon={<Copy size={14} />} onClick={async () => { close(); const id = await run(() => duplicateTask(task.id)); if (id) { if (panel) panel.open(id); else router.push(`/tasks/${id}`); } }}>Duplicate</MenuItem>
+                {!panel && <MenuItem icon={<Printer size={14} />} onClick={() => { close(); setTimeout(() => print(), 50); }}>Print / save as PDF</MenuItem>}
                 {access.manage && <>
                   <div className="my-1 border-t border-line" />
                   <MenuItem icon={<Trash2 size={14} />} danger onClick={async () => {
                     close();
                     if (!confirm("Delete this task? Its entries stay in the activity history.")) return;
                     await run(() => deleteTask(task.id));
-                    router.push(personal ? "/todos" : "/tasks");
+                    if (panel) panel.close(); else router.push(personal ? "/todos" : "/tasks");
                   }}>Delete task</MenuItem>
                 </>}
               </>
@@ -86,7 +88,7 @@ export function TaskDetail({ task, access, entries, comments, activity, favorite
         </span>
       </div>
 
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className={cx("grid grid-cols-1 gap-10", !panel && "lg:grid-cols-[minmax(0,1fr)_320px]")}>
         <div className="min-w-0">
           {access.edit ? (
             <textarea
@@ -130,6 +132,7 @@ export function TaskDetail({ task, access, entries, comments, activity, favorite
                   <button key={s.id} className="menu-item" onClick={() => { close(); changeStatus(task, s.id); }}><StatusChip status={s.id} /></button>
                 ))}
               </Popover>
+              <AgeChip task={task} className="ml-2" />
             </Prop>
             <Prop icon={<NotebookPen size={15} />} label="Pending">
               <InlineText value={task.pending} editable={access.edit} placeholder="What's pending — shows in check-ins"
@@ -201,7 +204,7 @@ export function TaskDetail({ task, access, entries, comments, activity, favorite
 
           <div className="mt-8 border-t border-line pt-6">
             <div className="mb-2 text-sm font-semibold text-muted">Description</div>
-            <div className="-mx-[54px]">
+            <div className="-mx-[var(--bn-pad)]">
               <CollabEditor docName={`task:${task.id}`} editable={access.edit} onPresence={onPresence}
                 placeholder={access.edit ? "Add details, checklists, links… (shared and live-edited)" : "No description"} />
             </div>

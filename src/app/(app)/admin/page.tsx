@@ -3,10 +3,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { Settings } from "lucide-react";
 import QRCode from "qrcode";
-import { requireAdmin } from "@/lib/server/session";
+import { redirect } from "next/navigation";
+import { requireMe } from "@/lib/server/session";
 import { all, getSetting } from "@/lib/db";
 import { listBackups } from "@/lib/backup";
 import { DB_FILE, UPLOAD_DIR } from "@/lib/config";
+import { accountList, signupRequests } from "@/lib/server/accounts";
+import { reviewConfig } from "@/lib/server/review";
 import { listUsers } from "@/lib/server/queries";
 import { PageShell } from "@/components/shell/PageShell";
 import { AdminPanel } from "./AdminPanel";
@@ -21,7 +24,7 @@ function dirSize(dir: string): number {
 }
 
 export default async function Admin() {
-  await requireAdmin();
+  if (!(await requireMe()).is_admin) redirect("/");
   const port = process.env.PORT || "3300";
   const ips = Object.values(os.networkInterfaces()).flat().filter((i) => i && i.family === "IPv4" && !i.internal).map((i) => `http://${i!.address}:${port}`);
   const qrs = await Promise.all(ips.map((u) => QRCode.toDataURL(u, { margin: 1, width: 180 })));
@@ -29,10 +32,12 @@ export default async function Admin() {
   return (
     <PageShell wide title="Admin" icon={<Settings size={28} />} subtitle="People, workspace settings, announcements, backups and integrations">
       <AdminPanel
-        work={{ statuses: loadStatuses(), codeOrder: codeOrder(), timeTracking: timeTrackingOn(), bullet: checkinBullet(), teams: enabledTeams(), conversions: conversionsOn(),
+        work={{ statuses: loadStatuses(), codeOrder: codeOrder(), timeTracking: timeTrackingOn(), bullet: checkinBullet(), teams: enabledTeams(), conversions: conversionsOn(), review: reviewConfig(),
           workspaces: all("SELECT id, name, code, color, sort_order, status FROM clients WHERE kind = 'internal' ORDER BY sort_order"),
           clientCodes: all<{ code: string }>("SELECT code FROM clients WHERE kind = 'client' AND code IS NOT NULL AND code != '' ORDER BY code").map((r) => r.code) }}
         users={listUsers(true)}
+        accounts={accountList()}
+        requests={signupRequests()}
         settings={{ workspace_name: getSetting("workspace_name", "Folio"), allow_self_signup: getSetting("allow_self_signup", "1") }}
         announcements={all("SELECT * FROM announcements ORDER BY created_at DESC LIMIT 50")}
         backups={listBackups()}
