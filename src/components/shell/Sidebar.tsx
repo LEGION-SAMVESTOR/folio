@@ -5,7 +5,7 @@ import { deleteView, updateView } from "@/app/actions/custom";
 import type { SavedView } from "@/lib/savedviews";
 import { createContext, Fragment, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
-  Briefcase, CalendarDays, ChevronRight, ChevronsLeft, ChevronsRight, Copy, Database, FileText, Filter, Home, Inbox, LayoutTemplate, Lock, LogOut,
+  Briefcase, CalendarDays, ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, Copy, Database, FileText, Filter, Home, Inbox, LayoutTemplate, Lock, LogOut,
   Monitor, Moon, MoreHorizontal, Plus, Search, Settings, Star, Sun, Trash2, Users, CheckSquare, Link2, UserRound, ClipboardCheck, ListTodo, Palette,
   Keyboard, KeyRound, Bookmark, Hash, Library, Notebook, StickyNote,
 } from "lucide-react";
@@ -221,6 +221,12 @@ function UserMenu({ workspace }: { workspace: string }) {
 function Section({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
   const [open, setOpen] = useState(true);
   const rail = useRail();
+  const key = `folio-sidebar-closed:${title}`;
+  useEffect(() => { try { setOpen(localStorage.getItem(key) !== "1"); } catch {} }, [key]);
+  const toggle = () => {
+    setOpen(!open);
+    try { if (open) localStorage.setItem(key, "1"); else localStorage.removeItem(key); } catch {}
+  };
   if (rail) {
     // a thin divider instead of the heading; sections can't be folded in the rail
     return (
@@ -231,9 +237,12 @@ function Section({ title, children, action }: { title: string; children: ReactNo
   }
   return (
     <div className="mt-3 first:mt-0">
-      <div className="group/sec flex h-6 items-center justify-between rounded px-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-faint hover:bg-hover">
-        <button className="flex-1 text-left" onClick={() => setOpen(!open)}>{title}</button>
-        <span className="opacity-0 group-hover/sec:opacity-100">{action}</span>
+      <div className="group/sec flex h-7 items-center rounded-[var(--radius-sm)] pr-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-fg bg-hover hover:bg-active max-md:h-9">
+        <button className="flex h-full min-w-0 flex-1 items-center gap-2 px-2 text-left" aria-expanded={open} title={`${open ? "Hide" : "Show"} ${title}`} onClick={toggle}>
+          <span className="flex w-5 shrink-0 justify-center"><ChevronDown size={16} strokeWidth={2.5} className={cx("transition-transform duration-[var(--dur-fast)]", !open && "-rotate-90")} aria-hidden /></span>
+          <span className="truncate">{title}</span>
+        </button>
+        <span className="opacity-0 focus-within:opacity-100 group-hover/sec:opacity-100 max-md:opacity-100">{action}</span>
       </div>
       {open && <div className="mt-0.5 flex flex-col">{children}</div>}
     </div>
