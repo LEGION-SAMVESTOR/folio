@@ -237,10 +237,10 @@ function Section({ title, children, action }: { title: string; children: ReactNo
   }
   return (
     <div className="mt-3 first:mt-0">
-      <div className="group/sec flex h-7 items-center rounded-[var(--radius-sm)] pr-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-fg bg-hover hover:bg-active max-md:h-9">
-        <button className="flex h-full min-w-0 flex-1 items-center gap-2 px-2 text-left" aria-expanded={open} title={`${open ? "Hide" : "Show"} ${title}`} onClick={toggle}>
-          <span className="flex w-5 shrink-0 justify-center"><ChevronDown size={16} strokeWidth={2.5} className={cx("transition-transform duration-[var(--dur-fast)]", !open && "-rotate-90")} aria-hidden /></span>
+      <div className="group/sec flex h-7 items-center pr-1 text-xs font-medium text-muted max-md:h-9">
+        <button className="flex h-full min-w-0 flex-1 items-center gap-1 px-2 text-left transition-colors duration-[var(--dur-fast)] hover:text-fg" aria-expanded={open} title={`${open ? "Hide" : "Show"} ${title}`} onClick={toggle}>
           <span className="truncate">{title}</span>
+          <ChevronDown size={14} style={{ color: "currentColor" }} className={cx("shrink-0 transition-transform duration-[var(--dur-fast)]", !open && "-rotate-90")} aria-hidden />
         </button>
         <span className="opacity-0 focus-within:opacity-100 group-hover/sec:opacity-100 max-md:opacity-100">{action}</span>
       </div>
