@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch --clear-screen=false --ignore ./src/app --ignore ./src/components --ignore ./.next server.ts",
-    "build": "next build",
-    "start": "cross-env NODE_ENV=production tsx server.ts",
+    "dev": "cross-env FOLIO_DEV=1 tsx watch --clear-screen=false --ignore ./src/app --ignore ./src/components --ignore ./.next server.ts",
+    "build": "tsx scripts/build.ts",
+    "start": "tsx watch --clear-screen=false --ignore ./src --ignore ./scripts --ignore ./package.json server.ts",
     "test": "vitest run",
     "backup": "tsx scripts/backup.ts",
     "reset-admin": "tsx scripts/reset-admin.ts"

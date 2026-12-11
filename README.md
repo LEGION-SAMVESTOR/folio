@@ -42,6 +42,8 @@ pm2 save
 pm2-startup install
 ```
 
+`npm start` runs the same fast version without PM2.
+
 Folio then starts with Windows and restarts itself if it stops. `pm2 logs folio` shows the log; `pm2 restart folio` restarts it after an update (`git pull` / copy files → `npm install` → `npm run build` → `pm2 restart folio`).
 
 ### Let other PCs connect

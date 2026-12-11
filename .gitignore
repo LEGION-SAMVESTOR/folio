@@ -6,3 +6,6 @@ data
 next-env.d.ts
 .claude/settings.local.json
 .next-test
+.next-a
+.next-b
+.next-live

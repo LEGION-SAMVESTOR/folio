@@ -1,4 +1,5 @@
 import "./src/lib/load-env";
+import "./src/lib/run-mode";
 import http from "node:http";
 import os from "node:os";
 import next from "next";
@@ -26,7 +27,8 @@ server.on("upgrade", (req, socket, head) => {
   else socket.destroy();
 });
 
-server.listen(port, "0.0.0.0", () => {
+// no address given: answers on IPv4 and IPv6, so "localhost" connects at once instead of trying the wrong one first
+server.listen(port, () => {
   const ips = Object.values(os.networkInterfaces()).flat().filter((i) => i && i.family === "IPv4" && !i.internal).map((i) => i!.address);
   console.log(`\n  Folio is running${dev ? " (dev)" : ""}`);
   console.log(`  This PC:      http://localhost:${port}`);

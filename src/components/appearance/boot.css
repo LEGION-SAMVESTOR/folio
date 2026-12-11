@@ -40,3 +40,5 @@ html[data-booted] #folio-boot { opacity: 0; visibility: hidden; pointer-events: 
 html[data-motion="off"] #folio-boot { display: none; }
 @media (prefers-reduced-motion: reduce) { #folio-boot { display: none; } }
 @media print { #folio-boot { display: none; } }
+/* once it has lifted, nothing in it keeps moving unseen */
+html[data-booted] #folio-boot * { animation: none !important; }

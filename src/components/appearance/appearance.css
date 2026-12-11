@@ -60,6 +60,18 @@ html[data-glass="on"] .menu {
   backdrop-filter: blur(calc(var(--panel-blur) + 8px)) saturate(1.3);
 }
 
+/* Blurring means redrawing every panel whenever something behind it moves. Only a picture needs it: the stars,
+   particles and colour washes look the same behind a slightly more solid panel, and the page stays quick. */
+html[data-glass="on"]:not([data-bg="image"]) :is(.panel, .card, .entry-card) {
+  background: color-mix(in srgb, var(--bg-card) 60%, var(--glass-card)) !important;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+html[data-glass="on"]:not([data-bg="image"]) .sidebar {
+  background: color-mix(in srgb, var(--bg-sidebar) 40%, var(--glass-sidebar)) !important;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+@media (max-width: 767px) { html[data-glass="on"] .sidebar { background: var(--bg-sidebar) !important; } }
+
 /* ---------- keep text readable over a background ---------- */
 html:not([data-bg="none"]) .app-main { background: color-mix(in srgb, var(--bg) 64%, transparent); }
 /* pictures and colour washes are busier than stars, so they sit further back */

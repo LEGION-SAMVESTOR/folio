@@ -43,7 +43,7 @@ export function Health({ h }: { h: HealthReport }) {
         <Row label="Online now">{h.online.length ? (
           <div className="flex flex-wrap gap-x-4 gap-y-1.5">{h.online.map((o) => <span key={o.id} className="flex items-center gap-1.5"><Avatar user={userMap.get(o.id)} size={18} />{userMap.get(o.id)?.name}</span>)}</div>
         ) : <span className="text-muted">Nobody</span>}</Row>
-        <Row label="Running since">{relative(h.startedAt, tz)} <span className="text-muted">· using {Math.round(h.memory / 1024 ** 2)} MB of memory{h.dev ? " · development mode (slower; IT should run the production build)" : ""}</span></Row>
+        <Row label="Running since">{relative(h.startedAt, tz)} <span className="text-muted">· using {Math.round(h.memory / 1024 ** 2)} MB of memory{h.dev ? " · developer mode (slower; start it with npm start instead)" : ""}</span></Row>
       </section>
 
       <section>
