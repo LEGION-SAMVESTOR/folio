@@ -15,6 +15,8 @@ import { reviewConfig } from "@/lib/server/review";
 import { CheckinBackup } from "@/components/shell/CheckinBackup";
 import { codeOrder, conversionsOn, enabledTeams, loadStatuses, timeTrackingOn } from "@/lib/server/workconf";
 import { getPrefs } from "@/lib/server/appearance";
+import { latestChange } from "@/lib/changes";
+import { UndoProvider } from "@/components/history/Undo";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +30,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const review = reviewConfig();
   return (
     <SessionProvider me={me} users={users} clients={clients} tz={TIMEZONE} work={work}>
+      <UndoProvider last={latestChange(me.id)}>
       <StatusChangeProvider>
       <TaskPanelProvider stamp={Date.now()}>
       <div className="flex h-dvh flex-col overflow-hidden">
@@ -50,6 +53,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <CheckinBackup />
       </TaskPanelProvider>
       </StatusChangeProvider>
+      </UndoProvider>
     </SessionProvider>
   );
 }

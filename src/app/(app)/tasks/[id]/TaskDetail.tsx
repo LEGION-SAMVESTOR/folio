@@ -4,12 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import {
-  Briefcase, Calendar, CalendarCheck, CalendarPlus, CircleDot, Clock3, ImageIcon, Layers, Lock, NotebookPen, Copy, Eye, Flag, Link2, MoreHorizontal, Repeat, Star, Tag, Trash2, UserRound, Users, Printer,
+  Briefcase, Calendar, CalendarCheck, CalendarPlus, CircleDot, Clock3, ImageIcon, Layers, Lock, NotebookPen, Copy, Eye, Flag, History, Link2, MoreHorizontal, Repeat, Star, Tag, Trash2, UserRound, Users, Printer,
 } from "lucide-react";
 import { Avatar, AvatarStack, cx, MenuItem, Popover, SelectList, useAction } from "@/components/ui";
 import { useSession } from "@/components/session";
 import { AgeChip, ClientChip, PriorityChip, StatusChip, TeamChip } from "@/components/worklog/chips";
 import { WorkLog } from "@/components/worklog/WorkLog";
+import { HistoryDialog } from "@/components/history/HistoryDialog";
 import { Comments } from "@/components/worklog/Comments";
 import { describeActivity } from "@/components/worklog/activity";
 import { PresenceBar, type Presence } from "@/components/editor/CollabEditor";
@@ -17,6 +18,7 @@ import { pushRecent } from "@/components/shell/QuickFind";
 import { deleteTask, duplicateTask, setAssignees, updateTask } from "@/app/actions/work";
 import { useStatusChange } from "@/components/worklog/StatusChange";
 import { toggleFavorite } from "@/app/actions/social";
+import type { FolioPartialBlock } from "@/components/editor/schema";
 import type { TaskAccess } from "@/lib/access";
 import { PRIORITIES, type Entry, type TaskWithMeta } from "@/lib/types";
 import type { ActivityRow } from "@/lib/server/queries";
@@ -43,6 +45,8 @@ export function TaskDetail({ task, access, entries, comments, activity, favorite
   const [title, setTitle] = useState(task.title);
   useEffect(() => setTitle(task.title), [task.title]);
   useEffect(() => { pushRecent({ href: `/tasks/${task.id}`, title: task.title, kind: "task" }); }, [task.id, task.title]);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [restore, setRestore] = useState<FolioPartialBlock[] | null>(null);
   const creator = userMap.get(task.created_by);
   const tags: string[] = JSON.parse(task.tags || "[]");
   const overdue = task.due_date && task.due_date < todayKey(tz) && status(task.status).kind === "open";
@@ -64,6 +68,7 @@ export function TaskDetail({ task, access, entries, comments, activity, favorite
             title={access.edit ? "You can edit this task" : "Only the creator and assignees can edit. You can still comment."}>
             {!access.edit && <Eye size={12} />}{roleText}
           </span>
+          <button className="icon-btn" title="History" onClick={() => setHistoryOpen(true)}><History size={16} /></button>
           <button className="icon-btn" title="Favorite" onClick={() => run(() => toggleFavorite("task", task.id))}>
             <Star size={16} className={favorite ? "fill-[var(--warning)] text-[var(--warning)]" : ""} />
           </button>
@@ -77,10 +82,9 @@ export function TaskDetail({ task, access, entries, comments, activity, favorite
                   <div className="my-1 border-t border-line" />
                   <MenuItem icon={<Trash2 size={14} />} danger onClick={async () => {
                     close();
-                    if (!confirm("Delete this task? Its entries stay in the activity history.")) return;
                     await run(() => deleteTask(task.id));
                     if (panel) panel.close(); else router.push(personal ? "/todos" : "/tasks");
-                  }}>Delete task</MenuItem>
+                  }}>Move to trash</MenuItem>
                 </>}
               </>
             )}
@@ -205,7 +209,7 @@ export function TaskDetail({ task, access, entries, comments, activity, favorite
           <div className="mt-7">
             <h2 className="section-title mb-1">Description</h2>
             <div className="-mx-[var(--bn-pad)]">
-              <CollabEditor docName={`task:${task.id}`} editable={access.edit} onPresence={onPresence}
+              <CollabEditor docName={`task:${task.id}`} editable={access.edit} onPresence={onPresence} restoreBlocks={restore}
                 placeholder={access.edit ? "Add details, checklists, links… (shared and live-edited)" : "No description"} />
             </div>
           </div>
@@ -241,6 +245,8 @@ export function TaskDetail({ task, access, entries, comments, activity, favorite
           )}
         </aside>
       </div>
+      <HistoryDialog open={historyOpen} onClose={() => setHistoryOpen(false)} entity="task" id={task.id}
+        text={{ kind: "task", canRestore: access.edit, onRestore: (b) => { setRestore(b); setHistoryOpen(false); } }} />
     </div>
   );
 }

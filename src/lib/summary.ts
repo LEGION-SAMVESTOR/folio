@@ -61,6 +61,11 @@ export function buildClientSummaries(entries: SumEntry[], activity: SumActivity[
     const existing = taskMap.get(a.task_id);
     const t = existing ?? ensureTask(cs, a.task_id, { task_id: a.task_id, title: a.task_title ?? "Task", number: 0, team: null, status: "", pending: "" });
     const m = parseMeta(a.meta);
+    // a status that was undone never happened as far as the client report goes
+    if (m.undo) {
+      const i = t.changes.findLastIndex((c) => c.from === String(m.to) && c.to === String(m.from));
+      if (i >= 0) { t.changes.splice(i, 1); continue; }
+    }
     if (a.action === "task.created") t.changes.push({ user_id: a.user_id, at: a.at, from: "", to: "created" });
     else if (m.from !== undefined) t.changes.push({ user_id: a.user_id, at: a.at, from: String(m.from), to: String(m.to) });
     if (!t.people.includes(a.user_id)) t.people.push(a.user_id);

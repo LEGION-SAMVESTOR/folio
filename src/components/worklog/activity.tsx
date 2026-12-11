@@ -29,7 +29,7 @@ export function describeActivity(a: Pick<ActivityRow, "action" | "summary" | "me
     case "entry.restored": return <>restored an entry{on(task)}</>;
     case "task.created": return <>created task {task ?? <b>{a.summary}</b>}{meta.recurring ? " (recurring)" : meta.daily ? " (daily)" : ""}</>;
     case "task.completed": return <>completed {task ?? <b>{a.summary}</b>}</>;
-    case "task.status": return <>moved {task ?? "the task"} from {statusLabel(meta.from)} to <b>{statusLabel(meta.to)}</b>{meta.auto ? " (first entry)" : ""}</>;
+    case "task.status": return <>moved {task ?? "the task"} from {statusLabel(meta.from)} to <b>{statusLabel(meta.to)}</b>{meta.auto ? " (first entry)" : meta.undo ? " (undone)" : ""}</>;
     case "task.assigned": {
       const names = (ids: string[] = []) => ids.map((i) => userMap.get(i)?.name ?? "someone").join(", ");
       return <>{meta.added?.length ? <>assigned {names(meta.added)}</> : null}{meta.added?.length && meta.removed?.length ? " and " : ""}{meta.removed?.length ? <>unassigned {names(meta.removed)}</> : null}{on(task)}</>;
@@ -38,6 +38,10 @@ export function describeActivity(a: Pick<ActivityRow, "action" | "summary" | "me
       const keys = Object.keys(meta.changes ?? {}).map((k) => ({ title: "title", priority: "priority", due_date: "due date", tags: "tags", recurrence: "repeat", client_id: "client", team: "team", pending: "pending note", images: "image count", start_date: "start date" }[k] ?? k));
       return <>changed {keys.join(", ")}{on(task)}</>;
     }
+    case "kb.imported": return <>imported {a.summary} into the Knowledge Base</>;
+    case "task.reverted": return <>put the {String(meta.field).toLowerCase()} back{on(task)}</>;
+    case "page.reverted": return <>put the {String(meta.field).toLowerCase()} of {page ?? <b>{a.summary}</b>} back</>;
+    case "task.restored": return <>restored {task ?? <b>{a.summary}</b>} from Trash</>;
     case "task.body_edited": return <>edited the description{on(task)}</>;
     case "task.deleted": return <>deleted task <b>{a.summary}</b></>;
     case "comment.added": return <>commented{task ? on(task) : page ? on(page) : meta.on ? <> on <b>{meta.on}</b></> : null}{a.summary ? <span className="text-muted">: “{a.summary.slice(0, 120)}”</span> : null}</>;

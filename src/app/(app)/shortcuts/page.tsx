@@ -9,6 +9,7 @@ const GROUPS: { title: string; rows: Row[] }[] = [
     [[["Ctrl", "K"], ["Ctrl", "P"]], "Quick find: jump to any task, client, page or person"],
     [[["Alt", "N"]], "New task"],
     [[["?"]], "Open this page"],
+    [[["Ctrl", "Z"]], "Undo your last change (when you're not typing)"],
     [[["Esc"]], "Close a dialog, menu or image viewer"],
   ] },
   { title: "Writing an entry", rows: [

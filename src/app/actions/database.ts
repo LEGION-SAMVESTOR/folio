@@ -1,11 +1,13 @@
 "use server";
-import { safe } from "@/lib/safe-action";
+import { undoable } from "@/lib/undoable";
 import { revalidatePath } from "next/cache";
 import { requireMe } from "@/lib/server/session";
 import { all, get, now, run, tx, uid } from "@/lib/db";
 import { requirePageLevel } from "@/lib/access";
 import { indexDoc } from "@/lib/search";
 import { logActivity } from "@/lib/activity";
+import { record, recordRemoved } from "@/lib/changes";
+import { parseCsv } from "@/lib/csv";
 import { checkFormula } from "@/lib/formula";
 import type { PropType, Property, ViewConfig, ViewType } from "@/lib/dbtypes";
 import { loadDatabase } from "@/lib/server/database";
@@ -74,7 +76,8 @@ async function updateProperty__impl(propId: string, patch: { name?: string; type
 async function deleteProperty__impl(propId: string) {
   const p = get<any>("SELECT * FROM db_properties WHERE id = ?", propId);
   if (!p) return;
-  await editor(p.database_id);
+  const me = await editor(p.database_id);
+  recordRemoved(me.id, `db_properties:${propId}`, `“${p.name}” column`, [{ table: "db_properties", row: p }, ...all<any>("SELECT * FROM db_cells WHERE property_id = ?", propId).map((row) => ({ table: "db_cells", row }))]);
   tx(() => {
     run("DELETE FROM db_cells WHERE property_id = ?", propId);
     run("DELETE FROM db_properties WHERE id = ?", propId);
@@ -112,6 +115,7 @@ async function updateRowTitle__impl(rowId: string, title: string) {
   const r = dbOfRow(rowId);
   const me = await editor(r.parent_id);
   run("UPDATE pages SET title = ?, updated_at = ?, updated_by = ? WHERE id = ?", title.slice(0, 300), now(), me.id, rowId);
+  record(me.id, "page", rowId, "title", r.title, title.slice(0, 300));
   indexDoc("row", rowId, title, get<{ text: string }>("SELECT text FROM docs WHERE name = ?", `page:${rowId}`)?.text ?? "");
   refresh();
 }
@@ -121,10 +125,12 @@ async function setCell__impl(rowId: string, propId: string, value: any) {
   const me = await editor(r.parent_id);
   const p = get<{ database_id: string; type: string }>("SELECT database_id, type FROM db_properties WHERE id = ?", propId);
   if (!p || p.database_id !== r.parent_id) throw new Error("Property not found");
+  const was = get<{ value: string }>("SELECT value FROM db_cells WHERE row_id = ? AND property_id = ?", rowId, propId)?.value;
   const empty = value === null || value === undefined || value === "" || (Array.isArray(value) && !value.length);
   if (empty) run("DELETE FROM db_cells WHERE row_id = ? AND property_id = ?", rowId, propId);
   else run("INSERT INTO db_cells (row_id, property_id, value) VALUES (?,?,?) ON CONFLICT DO UPDATE SET value = excluded.value", rowId, propId, JSON.stringify(value));
   run("UPDATE pages SET updated_at = ?, updated_by = ? WHERE id = ?", now(), me.id, rowId);
+  record(me.id, "page", rowId, `cell:${propId}`, was ? JSON.parse(was) : null, empty ? null : value);
   refresh();
 }
 
@@ -149,6 +155,7 @@ async function deleteRows__impl(rowIds: string[]) {
   for (const id of rowIds) {
     if (dbOfRow(id).parent_id !== r.parent_id) continue;
     run("UPDATE pages SET trashed_at = ?, trashed_by = ? WHERE id = ?", now(), me.id, id);
+    record(me.id, "page", id, "trashed", false, true);
   }
   refresh();
 }
@@ -186,9 +193,10 @@ async function updateView__impl(viewId: string, patch: { name?: string; config?:
 async function deleteView__impl(viewId: string) {
   const v = get<any>("SELECT * FROM db_views WHERE id = ?", viewId);
   if (!v) return;
-  await editor(v.database_id);
+  const me = await editor(v.database_id);
   const n = get<{ n: number }>("SELECT count(*) AS n FROM db_views WHERE database_id = ?", v.database_id)?.n ?? 0;
   if (n <= 1) throw new Error("A database needs at least one view");
+  recordRemoved(me.id, `db_views:${viewId}`, `“${v.name}” view`, [{ table: "db_views", row: v }]);
   run("DELETE FROM db_views WHERE id = ?", viewId);
   refresh();
 }
@@ -262,39 +270,19 @@ async function listDatabases__impl() {
   return all<{ id: string; title: string; icon: string | null }>("SELECT id, title, icon FROM pages WHERE kind = 'database' AND trashed_at IS NULL ORDER BY title");
 }
 
-function parseCsv(text: string): string[][] {
-  const rows: string[][] = [];
-  let row: string[] = [], field = "", q = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (q) {
-      if (c === '"' && text[i + 1] === '"') { field += '"'; i++; }
-      else if (c === '"') q = false;
-      else field += c;
-    } else if (c === '"') q = true;
-    else if (c === ",") { row.push(field); field = ""; }
-    else if (c === "\n" || c === "\r") {
-      if (c === "\r" && text[i + 1] === "\n") i++;
-      row.push(field); rows.push(row); row = []; field = "";
-    } else field += c;
-  }
-  if (field || row.length) { row.push(field); rows.push(row); }
-  return rows.map((r) => r.map((f) => f.replace(/^﻿/, "")));
-}
-
-export const addProperty = safe(addProperty__impl);
-export const updateProperty = safe(updateProperty__impl);
-export const deleteProperty = safe(deleteProperty__impl);
-export const moveProperty = safe(moveProperty__impl);
-export const addRow = safe(addRow__impl);
-export const updateRowTitle = safe(updateRowTitle__impl);
-export const setCell = safe(setCell__impl);
-export const addSelectOption = safe(addSelectOption__impl);
-export const deleteRows = safe(deleteRows__impl);
-export const duplicateRow = safe(duplicateRow__impl);
-export const addView = safe(addView__impl);
-export const updateView = safe(updateView__impl);
-export const deleteView = safe(deleteView__impl);
-export const importCsv = safe(importCsv__impl);
-export const rowPicker = safe(rowPicker__impl);
-export const listDatabases = safe(listDatabases__impl);
+export const addProperty = undoable(addProperty__impl);
+export const updateProperty = undoable(updateProperty__impl);
+export const deleteProperty = undoable(deleteProperty__impl);
+export const moveProperty = undoable(moveProperty__impl);
+export const addRow = undoable(addRow__impl);
+export const updateRowTitle = undoable(updateRowTitle__impl);
+export const setCell = undoable(setCell__impl);
+export const addSelectOption = undoable(addSelectOption__impl);
+export const deleteRows = undoable(deleteRows__impl);
+export const duplicateRow = undoable(duplicateRow__impl);
+export const addView = undoable(addView__impl);
+export const updateView = undoable(updateView__impl);
+export const deleteView = undoable(deleteView__impl);
+export const importCsv = undoable(importCsv__impl);
+export const rowPicker = undoable(rowPicker__impl);
+export const listDatabases = undoable(listDatabases__impl);

@@ -5,11 +5,12 @@ import { createContext, Fragment, useContext, useEffect, useMemo, useState, type
 import {
   Briefcase, CalendarDays, ChevronRight, ChevronsLeft, ChevronsRight, Copy, Database, FileText, Home, Inbox, LayoutTemplate, Lock, LogOut,
   Monitor, Moon, MoreHorizontal, Plus, Search, Settings, Star, Sun, Trash2, Users, CheckSquare, Link2, UserRound, ClipboardCheck, ListTodo, Palette,
-  Keyboard, KeyRound,
+  Keyboard, KeyRound, Bookmark, Hash, Library, Notebook, StickyNote,
 } from "lucide-react";
 import { useSession } from "../session";
 import { Avatar, cx, MenuItem, Popover, useAction } from "../ui";
 import { createPage, duplicatePage, movePage, setPrivate, trashPage } from "@/app/actions/pages";
+import { createNote } from "@/app/actions/kb";
 import { toggleFavorite } from "@/app/actions/social";
 import { logout } from "@/app/actions/auth";
 import { applyTheme, getTheme, type Theme } from "./theme";
@@ -78,7 +79,7 @@ export function Sidebar({ pages, favorites, unread, requests = 0, workspace, sec
     };
   }, [pages]);
 
-  const order = (sections ?? ["home", "inbox", "tasks", "checkins", "clients", "day", "team", "favorites", "pages", "templates", "trash"]);
+  const order = (sections ?? ["home", "inbox", "tasks", "checkins", "clients", "day", "team", "favorites", "kb", "pages", "templates", "trash"]);
   const on = (id: string) => order.includes(id);
   const work = (ids: string[]) => ids.filter(on);
   const workIds = work(["tasks", "checkins", "clients", "day", "team"]);
@@ -107,6 +108,15 @@ export function Sidebar({ pages, favorites, unread, requests = 0, workspace, sec
         ))}
       </Section>
     ) : null,
+    kb: (
+      <Section title="Knowledge Base" action={<NewNoteButton />}>
+        <NavLink href="/kb" icon={<Library size={16} />} exact>Knowledge base</NavLink>
+        <NavLink href="/kb/all" icon={<StickyNote size={16} />}>All notes</NavLink>
+        <NavLink href="/kb/notebooks" icon={<Notebook size={16} />}>Notebooks</NavLink>
+        <NavLink href="/kb/topics" icon={<Hash size={16} />}>Topics</NavLink>
+        <NavLink href="/kb/saved" icon={<Bookmark size={16} />}>Saved notes</NavLink>
+      </Section>
+    ),
     pages: (
       <>
         <Section title="Workspace" action={<NewPageButton visibility="workspace" />}>
@@ -275,6 +285,12 @@ function NavButton({ icon, children, onClick, right }: { icon: ReactNode; childr
   );
 }
 
+function NewNoteButton() {
+  const router = useRouter();
+  const { run } = useAction();
+  return <button className="icon-btn h-5 w-5" title="New note" onClick={async () => { const id = await run(() => createNote({})); if (id) router.push(`/p/${id}`); }}><Plus size={14} /></button>;
+}
+
 function NewPageButton({ visibility, parentId }: { visibility: "workspace" | "private"; parentId?: string }) {
   const router = useRouter();
   const { run } = useAction();
@@ -366,7 +382,7 @@ function TreeItem({ page, childMap, depth }: { page: TreePage; childMap: Map<str
                 )}
                 {page.parent_id && <MenuItem icon={<ChevronsLeft size={14} />} onClick={() => { close(); run(() => movePage(page.id, null)); }}>Move to top level</MenuItem>}
                 <div className="my-1 border-t border-line" />
-                <MenuItem icon={<Trash2 size={14} />} danger onClick={() => { close(); run(() => trashPage(page.id), "Moved to trash"); if (active) router.push("/"); }}>Move to trash</MenuItem>
+                <MenuItem icon={<Trash2 size={14} />} danger onClick={() => { close(); run(() => trashPage(page.id)); if (active) router.push("/"); }}>Move to trash</MenuItem>
               </>
             )}
           </Popover>

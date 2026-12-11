@@ -380,4 +380,50 @@ CREATE TABLE checkin_reviews (
   PRIMARY KEY (user_id, day)
 );
 `,
+  // 4: change history (undo / restore) and the knowledge base
+  `
+CREATE TABLE changes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  group_id TEXT NOT NULL,        -- everything one click changed shares a group
+  user_id TEXT NOT NULL,
+  entity TEXT NOT NULL,          -- task | page | client | entry | comment | kbgroup | record
+  entity_id TEXT NOT NULL,
+  field TEXT NOT NULL,
+  old TEXT,                      -- JSON
+  new TEXT,                      -- JSON
+  undo_of INTEGER,               -- the change this one reversed
+  at INTEGER NOT NULL
+);
+CREATE INDEX changes_entity ON changes(entity, entity_id, id);
+CREATE INDEX changes_user ON changes(user_id, id);
+CREATE INDEX changes_group ON changes(group_id);
+CREATE INDEX changes_undo ON changes(undo_of);
+
+CREATE TABLE kb_groups (
+  id TEXT PRIMARY KEY,
+  kind TEXT NOT NULL,            -- notebook | topic
+  name TEXT NOT NULL,
+  icon TEXT,
+  color TEXT NOT NULL,
+  source TEXT,                   -- Notion id, so importing twice doesn't copy it twice
+  created_by TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  trashed_at INTEGER,
+  trashed_by TEXT
+);
+CREATE TABLE kb_notes (
+  page_id TEXT PRIMARY KEY REFERENCES pages(id),
+  notebook_id TEXT REFERENCES kb_groups(id),
+  status TEXT NOT NULL DEFAULT 'inbox',   -- inbox | drafting | finalized
+  archived_at INTEGER,
+  image TEXT,                    -- first image in the note, for its card
+  source TEXT
+);
+CREATE INDEX kb_notes_notebook ON kb_notes(notebook_id);
+CREATE TABLE kb_note_topics (
+  page_id TEXT NOT NULL REFERENCES pages(id),
+  topic_id TEXT NOT NULL REFERENCES kb_groups(id),
+  PRIMARY KEY (page_id, topic_id)
+);
+`,
 ];

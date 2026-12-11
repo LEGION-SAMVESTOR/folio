@@ -172,7 +172,7 @@ function EntryCard({ e, canEdit, canManage }: { e: E; canEdit: boolean; canManag
               <>
                 {mine && canEdit && <MenuItem icon={<Pencil size={14} />} onClick={() => { close(); setEditing(true); }}>Edit</MenuItem>}
                 <MenuItem icon={<History size={14} />} onClick={() => { close(); setHistory(true); }}>Version history{e.revisions ? ` (${e.revisions})` : ""}</MenuItem>
-                {(mine || canManage) && <MenuItem icon={<Trash2 size={14} />} danger onClick={() => { close(); if (confirm("Remove this entry? It stays in the history and can be restored.")) run(() => deleteEntry(e.id)); }}>Remove</MenuItem>}
+                {(mine || canManage) && <MenuItem icon={<Trash2 size={14} />} danger onClick={() => { close(); run(() => deleteEntry(e.id)); }}>Remove</MenuItem>}
               </>
             )}
           </Popover>

@@ -192,7 +192,7 @@ export type TreePage = Pick<Page, "id" | "parent_id" | "kind" | "title" | "icon"
 export function sidebarPages(user: User): TreePage[] {
   const rows = all<TreePage & { created_by: string }>(
     `SELECT id, parent_id, kind, title, icon, visibility, owner_id, position, created_by FROM pages
-     WHERE trashed_at IS NULL AND kind != 'row' ORDER BY position, created_at`,
+     WHERE trashed_at IS NULL AND kind NOT IN ('row', 'note') ORDER BY position, created_at`,
   );
   // Filter by access: roots decide visibility; children inherit unless restricted
   return rows.filter((p) => atLeast(pageLevel(p.id, user), "view"));

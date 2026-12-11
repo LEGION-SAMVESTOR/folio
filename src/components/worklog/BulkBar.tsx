@@ -30,7 +30,7 @@ export function BulkBar({ tasks, onClear, onExit }: { tasks: TaskWithMeta[]; onC
   async function apply(patch: BulkPatch, what: string) {
     const r = await run(() => bulkUpdate(ids, patch));
     if (!r) return;
-    if (r.done) toast(`${r.done} ${r.done === 1 ? "task" : "tasks"}: ${what}`);
+    void what;
     if (r.failed.length) toast(`${r.failed.length} not changed: ${r.failed[0]}`, "error");
     if (patch.status && status(patch.status).asksDeadline) {
       const missing = tasks.filter((t) => !t.due_date);
@@ -40,7 +40,7 @@ export function BulkBar({ tasks, onClear, onExit }: { tasks: TaskWithMeta[]; onC
 
   if (typeof document === "undefined") return null;
   return createPortal(
-    <div className="no-print pointer-events-none fixed inset-x-0 bottom-[calc(var(--mobile-bar,0px)+16px)] z-[800] flex justify-center px-3">
+    <div className="bulk-bar no-print pointer-events-none fixed inset-x-0 bottom-[calc(var(--mobile-bar,0px)+16px)] z-[800] flex justify-center px-3">
       <div className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1 rounded-[var(--radius-lg)] bg-elevated p-2" style={{ boxShadow: "var(--shadow)" }} role="toolbar" aria-label="Change selected tasks">
         <span className="px-2 text-sm font-semibold tabular-nums">{n ? `${n} selected` : "Tick the tasks to change"}</span>
         {n > 0 && <>

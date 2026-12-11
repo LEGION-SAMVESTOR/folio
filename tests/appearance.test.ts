@@ -180,7 +180,8 @@ describe("prefsToCss — clamping and validation", () => {
     expect(p.landing).toBe("/");
     expect(p.taskView).toBe("board");
     expect(p.type.body).toBe("instrument");
-    expect(p.sidebar.sections).toEqual(["tasks", "home"]);
+    expect(p.sidebar.sections).toEqual(["tasks", "home", "kb"]); // saved before the Knowledge Base existed
+    expect(sanitizePrefs({ sidebar: { sections: ["tasks"], v: 1 } }).sidebar.sections).toEqual(["tasks"]); // hidden on purpose
     expect(p.colors.light.accent).toBeUndefined();
   });
   it("garbage input still produces full defaults", () => {

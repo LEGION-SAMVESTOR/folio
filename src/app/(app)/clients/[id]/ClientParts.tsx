@@ -1,9 +1,10 @@
 "use client";
 import { fillOf } from "@/lib/appearance";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
-import { Star } from "lucide-react";
+import { useEffect, useState } from "react";
+import { History, Star } from "lucide-react";
 import { cx, useAction } from "@/components/ui";
+import { HistoryDialog } from "@/components/history/HistoryDialog";
 import { useSession } from "@/components/session";
 import { updateClient } from "@/app/actions/work";
 import { toggleFavorite } from "@/app/actions/social";
@@ -15,6 +16,8 @@ import { ExportButtons } from "@/components/worklog/DayViews";
 export function ClientHeader({ client, stats, favorite, actions }: { client: Client; stats: { open: number; done: number; minutes: number; entries: number }; favorite: boolean; actions: React.ReactNode }) {
   const { run } = useAction();
   const [name, setName] = useState(client.name);
+  useEffect(() => setName(client.name), [client.name]);
+  const [historyOpen, setHistoryOpen] = useState(false);
   return (
     <div className="flex flex-wrap items-start gap-4">
       {client.logo ? <img src={client.logo} alt="" className="h-14 w-14 rounded-xl object-cover" /> : (
@@ -33,6 +36,8 @@ export function ClientHeader({ client, stats, favorite, actions }: { client: Cli
         </div>
       </div>
       <div className="no-print flex items-center gap-2">
+        <button className="icon-btn" title="History" onClick={() => setHistoryOpen(true)}><History size={16} /></button>
+        <HistoryDialog open={historyOpen} onClose={() => setHistoryOpen(false)} entity="client" id={client.id} />
         <button className="icon-btn" title="Favorite" onClick={() => run(() => toggleFavorite("client", client.id))}><Star size={16} className={favorite ? "fill-[var(--warning)] text-[var(--warning)]" : ""} /></button>
         {actions}
       </div>
@@ -44,15 +49,17 @@ export function ClientAbout({ client }: { client: Client }) {
   const { run } = useAction();
   const [contact, setContact] = useState(client.contact);
   const [notes, setNotes] = useState(client.notes);
+  useEffect(() => setContact(client.contact), [client.contact]);
+  useEffect(() => setNotes(client.notes), [client.notes]);
   return (
     <div className="grid max-w-[900px] gap-6">
       <label className="flex flex-col gap-1.5 text-sm">
         <span className="font-medium text-muted">Contact</span>
-        <textarea className="input min-h-[70px]" value={contact} onChange={(e) => setContact(e.target.value)} onBlur={() => contact !== client.contact && run(() => updateClient(client.id, { contact }), "Saved")} placeholder="Name, phone, email, address…" />
+        <textarea className="input min-h-[70px]" value={contact} onChange={(e) => setContact(e.target.value)} onBlur={() => contact !== client.contact && run(() => updateClient(client.id, { contact }))} placeholder="Name, phone, email, address…" />
       </label>
       <label className="flex flex-col gap-1.5 text-sm">
         <span className="font-medium text-muted">Notes</span>
-        <textarea className="input min-h-[200px]" value={notes} onChange={(e) => setNotes(e.target.value)} onBlur={() => notes !== client.notes && run(() => updateClient(client.id, { notes }), "Saved")} placeholder="Anything the team should know about this client: logins location, preferences, scope…" />
+        <textarea className="input min-h-[200px]" value={notes} onChange={(e) => setNotes(e.target.value)} onBlur={() => notes !== client.notes && run(() => updateClient(client.id, { notes }))} placeholder="Anything the team should know about this client: logins location, preferences, scope…" />
       </label>
       <div className="flex flex-col gap-1.5 text-sm">
         <span className="font-medium text-muted">Colour</span>

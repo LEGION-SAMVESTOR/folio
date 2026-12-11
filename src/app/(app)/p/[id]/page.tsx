@@ -6,6 +6,7 @@ import { breadcrumbs, getPage, isFavorite, viewInfo } from "@/lib/server/queries
 import { recordView } from "@/lib/activity";
 import { loadDatabase } from "@/lib/server/database";
 import type { CommentRow } from "@/app/actions/social";
+import { noteMeta } from "@/lib/server/kb";
 import { PageView } from "./PageView";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -43,6 +44,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       views={viewInfo("page", id)}
       database={database}
       rowContext={parentDb}
+      note={page.kind === "note" ? noteMeta(id, me) : null}
     />
   );
 }

@@ -8,25 +8,13 @@ import { logActivity } from "../activity";
 import type { User } from "../types";
 
 import { FRAGMENT } from "./constants";
-export { FRAGMENT };
+import { firstImage, fragmentText } from "./text";
+export { FRAGMENT, fragmentText };
 const SNAPSHOT_EVERY = 10 * 60_000;
 const EDIT_LOG_EVERY = 30 * 60_000;
 const lastEditLog = new Map<string, number>();
 
 type Ctx = { user?: User };
-
-export function fragmentText(doc: Y.Doc): string {
-  const frag = doc.getXmlFragment(FRAGMENT);
-  const out: string[] = [];
-  const walk = (n: Y.XmlElement | Y.XmlText | Y.XmlFragment) => {
-    if (n instanceof Y.XmlText) { out.push(n.toString().replace(/<[^>]+>/g, "")); return; }
-    const el = n as Y.XmlElement;
-    for (const c of el.toArray()) walk(c as any);
-    if (n instanceof Y.XmlElement && ["paragraph", "heading", "bulletListItem", "numberedListItem", "checkListItem", "codeBlock", "blockContainer"].includes(n.nodeName)) out.push("\n");
-  };
-  walk(frag);
-  return out.join("").replace(/\n{3,}/g, "\n\n").trim();
-}
 
 export function createCollabServer() {
   return new Server<Ctx>({
@@ -70,6 +58,7 @@ export function createCollabServer() {
         const page = get<{ title: string; kind: string }>("SELECT title, kind FROM pages WHERE id = ?", id);
         if (page) {
           run("UPDATE pages SET updated_at = ?, updated_by = COALESCE(?, updated_by) WHERE id = ?", t, userId, id);
+          if (page.kind === "note") run("UPDATE kb_notes SET image = ? WHERE page_id = ?", firstImage(document), id);
           indexDoc(page.kind === "row" ? "row" : "page", id, page.title, text);
         }
       } else if (kind === "task") {

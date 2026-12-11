@@ -17,6 +17,7 @@ export const SIDEBAR_SECTIONS = [
   { id: "clients", label: "Clients" },
   { id: "day", label: "My day" },
   { id: "team", label: "Team" },
+  { id: "kb", label: "Knowledge Base" },
   { id: "pages", label: "Pages" },
   { id: "favorites", label: "Favorites" },
   { id: "templates", label: "Templates" },
@@ -105,7 +106,7 @@ export type Prefs = {
   entry: Record<string, string>;
   type: { body: FontId; display: FontId; size: number; leading: number };
   layout: { density: Density; roundness: Roundness; shadow: number; sidebarWidth: number };
-  sidebar: { sections: SidebarSection[] };
+  sidebar: { sections: SidebarSection[]; /** which sections existed when this was saved: 1 = since the Knowledge Base */ v: number };
   landing: string;
   taskView: "board" | "list";
   icons: { style: IconStyle; stroke: number; size: number; color: string; sidebar: SidebarDisplay; status: StatusMarker; client: ClientIcon };
@@ -121,7 +122,7 @@ export const DEFAULT_PREFS: Prefs = {
   status: {}, priority: {}, entry: {},
   type: { body: "instrument", display: "fraunces", size: 14, leading: 1.55 },
   layout: { density: "cosy", roundness: "round", shadow: 1, sidebarWidth: 248 },
-  sidebar: { sections: SIDEBAR_SECTIONS.map((s) => s.id) },
+  sidebar: { sections: SIDEBAR_SECTIONS.map((s) => s.id), v: 1 },
   landing: "/",
   taskView: "board",
   icons: { style: "outline", stroke: 2, size: 100, color: "", sidebar: "both", status: "auto", client: "auto" },
@@ -191,7 +192,12 @@ export function sanitizePrefs(input: unknown): Prefs {
   const s = isObj(b.stars) ? b.stars : {};
   const sections = Array.isArray(p.sidebar?.sections)
     ? [...new Set((p.sidebar.sections as unknown[]).filter((x): x is SidebarSection => SECTION_IDS.includes(x as SidebarSection)))]
-    : D.sidebar.sections;
+    : [...D.sidebar.sections];
+  // a list saved before the Knowledge Base existed can't have chosen to hide it
+  if (isObj(p.sidebar) && p.sidebar.v !== 1 && !sections.includes("kb")) {
+    const at = sections.findIndex((x) => x === "favorites" || x === "pages" || x === "templates" || x === "trash");
+    sections.splice(at < 0 ? sections.length : at, 0, "kb");
+  }
   const lightIds = PRESETS.filter((x) => x.scheme === "light").map((x) => x.id);
   const darkIds = PRESETS.filter((x) => x.scheme === "dark").map((x) => x.id);
   return {
@@ -216,7 +222,7 @@ export function sanitizePrefs(input: unknown): Prefs {
       shadow: Math.round(clamp(l.shadow, 0, 2, D.layout.shadow) * 100) / 100,
       sidebarWidth: Math.round(clamp(l.sidebarWidth, 200, 360, D.layout.sidebarWidth)),
     },
-    sidebar: { sections },
+    sidebar: { sections, v: 1 },
     landing: oneOf(p.landing, LANDING_PAGES.map((x) => x.id), D.landing as (typeof LANDING_PAGES)[number]["id"]),
     taskView: oneOf(p.taskView, ["board", "list"] as const, D.taskView),
     icons: {

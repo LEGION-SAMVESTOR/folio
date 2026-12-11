@@ -1,12 +1,13 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { safe } from "@/lib/safe-action";
+import { undoable } from "@/lib/undoable";
 import { requireAdmin, requireMe } from "@/lib/server/session";
 import { all, get, now, run, setSetting, uid } from "@/lib/db";
 import { isValidDay } from "@/lib/time";
 import { isTeam, DEFAULT_STATUSES, type StatusDef } from "@/lib/workcfg";
 import { archiveCheckin, latestArchive, today } from "@/lib/server/checkins";
 import { logActivity } from "@/lib/activity";
+import { recordRemoved } from "@/lib/changes";
 import { confirmDay } from "@/lib/server/review";
 import { spawnDailyTasks } from "@/lib/server/daily";
 
@@ -72,6 +73,8 @@ async function deleteConversion__impl(id: string) {
   const r = get<{ created_by: string | null }>("SELECT created_by FROM conversions WHERE id = ?", id);
   if (!r) return;
   if (r.created_by !== me.id && !me.is_admin) throw new Error("Only the person who logged it can remove it");
+  const row = get<any>("SELECT * FROM conversions WHERE id = ?", id);
+  recordRemoved(me.id, `conversions:${id}`, `Conversion “${row.product}”`, [{ table: "conversions", row }]);
   run("DELETE FROM conversions WHERE id = ?", id);
   refresh();
 }
@@ -114,6 +117,8 @@ async function deleteTemplate__impl(id: string) {
   const cur = get<{ created_by: string | null }>("SELECT created_by FROM daily_templates WHERE id = ?", id);
   if (!cur) return;
   if (cur.created_by !== me.id && !me.is_admin) throw new Error("Only its creator or an admin can remove this");
+  const row = get<any>("SELECT * FROM daily_templates WHERE id = ?", id);
+  recordRemoved(me.id, `daily_templates:${id}`, `Daily task “${row.title}”`, [{ table: "daily_templates", row }]);
   run("DELETE FROM daily_templates WHERE id = ?", id);
   refresh();
 }
@@ -179,17 +184,17 @@ async function confirmReview__impl() {
   return true;
 }
 
-export const confirmReview = safe(confirmReview__impl);
-export const archiveNow = safe(archiveNow__impl);
-export const saveRemarks = safe(saveRemarks__impl);
-export const addConversion = safe(addConversion__impl);
-export const updateConversion = safe(updateConversion__impl);
-export const deleteConversion = safe(deleteConversion__impl);
-export const conversionSeries = safe(conversionSeries__impl);
-export const saveTemplate = safe(saveTemplate__impl);
-export const deleteTemplate = safe(deleteTemplate__impl);
-export const runTemplatesNow = safe(runTemplatesNow__impl);
-export const saveStatuses = safe(saveStatuses__impl);
-export const resetStatuses = safe(resetStatuses__impl);
-export const setCodeOrder = safe(setCodeOrder__impl);
-export const setWorkOptions = safe(setWorkOptions__impl);
+export const confirmReview = undoable(confirmReview__impl);
+export const archiveNow = undoable(archiveNow__impl);
+export const saveRemarks = undoable(saveRemarks__impl);
+export const addConversion = undoable(addConversion__impl);
+export const updateConversion = undoable(updateConversion__impl);
+export const deleteConversion = undoable(deleteConversion__impl);
+export const conversionSeries = undoable(conversionSeries__impl);
+export const saveTemplate = undoable(saveTemplate__impl);
+export const deleteTemplate = undoable(deleteTemplate__impl);
+export const runTemplatesNow = undoable(runTemplatesNow__impl);
+export const saveStatuses = undoable(saveStatuses__impl);
+export const resetStatuses = undoable(resetStatuses__impl);
+export const setCodeOrder = undoable(setCodeOrder__impl);
+export const setWorkOptions = undoable(setWorkOptions__impl);

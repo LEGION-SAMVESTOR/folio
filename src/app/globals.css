@@ -271,3 +271,16 @@ mark.hit { background: rgba(255, 212, 0, 0.35); color: inherit; border-radius: 2
   [class*="group-hover:opacity-100"], [class*="group-hover/"] { opacity: 1; }
   .sheet .sheet-open { display: block; }
 }
+
+/* ---- undo bar ---- */
+.undo-bar { position: fixed; right: 20px; bottom: 20px; z-index: 850; display: flex; align-items: center; gap: 6px; max-width: min(440px, calc(100vw - 32px)); padding: 7px 7px 7px 14px; overflow: hidden; border: 1px solid var(--border-strong); border-radius: var(--radius-lg); background: var(--bg-elevated); box-shadow: var(--shadow); font-size: 13.5px; animation: undo-in 140ms ease-out; }
+.undo-bar-btn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: var(--radius-sm); color: var(--accent-ink); font-weight: 600; cursor: pointer; }
+.undo-bar-btn:hover { background: var(--bg-hover); }
+.undo-bar-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+.undo-bar-time { position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: var(--accent); opacity: 0.55; transform-origin: left; animation: undo-time linear forwards; }
+@keyframes undo-in { from { transform: translateY(6px); } }
+@keyframes undo-time { to { transform: scaleX(0); } }
+@media (max-width: 767px) { .undo-bar { left: 12px; right: 12px; bottom: calc(var(--mobile-bar, 0px) + 10px); max-width: none; } }
+/* the bulk edit bar sits in the same place on narrow windows */
+@media (max-width: 1280px) { body:has(.bulk-bar) .undo-bar { bottom: calc(var(--mobile-bar, 0px) + 84px); } }
+@media (prefers-reduced-motion: reduce) { .undo-bar, .undo-bar-time { animation: none; } }

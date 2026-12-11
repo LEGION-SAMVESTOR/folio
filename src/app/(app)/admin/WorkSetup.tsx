@@ -116,9 +116,9 @@ function Workspaces({ items }: { items: WorkSetupProps["workspaces"] }) {
           <div key={w.id} className="flex items-center gap-3 px-3 py-2 text-sm">
             <span className="h-3 w-3 rounded-sm" style={{ background: w.color }} />
             <input className="min-w-0 flex-1 bg-transparent font-medium outline-none" defaultValue={w.name}
-              onBlur={(e) => e.target.value.trim() && e.target.value !== w.name && run(() => updateClient(w.id, { name: e.target.value.trim() }), "Renamed")} />
+              onBlur={(e) => e.target.value.trim() && e.target.value !== w.name && run(() => updateClient(w.id, { name: e.target.value.trim() }))} />
             <input className="input h-7 w-20 uppercase" defaultValue={w.code ?? ""} placeholder="Code"
-              onBlur={(e) => e.target.value.trim().toUpperCase() !== (w.code ?? "") && run(() => updateClient(w.id, { code: e.target.value.trim().toUpperCase() }), "Saved")} />
+              onBlur={(e) => e.target.value.trim().toUpperCase() !== (w.code ?? "") && run(() => updateClient(w.id, { code: e.target.value.trim().toUpperCase() }))} />
             <button className="btn h-7 text-xs" onClick={() => run(() => updateClient(w.id, { status: w.status === "active" ? "past" : "active" }))}>{w.status === "active" ? "Archive" : "Restore"}</button>
           </div>
         ))}

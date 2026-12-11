@@ -430,7 +430,7 @@ function LayoutSection({ prefs, update }: SP) {
         <Range value={l.sidebarWidth} min={200} max={360} step={4} onChange={(v) => set({ sidebarWidth: v })} format={(v) => `${v}px`} reset={DEFAULT_PREFS.layout.sidebarWidth} />
       </Row>
       <Row label="Sidebar sections" hint="Tick what you want to see; use the arrows to reorder.">
-        <SidebarOrder value={prefs.sidebar.sections} onChange={(sections) => update((p) => ({ ...p, sidebar: { sections } }))} />
+        <SidebarOrder value={prefs.sidebar.sections} onChange={(sections) => update((p) => ({ ...p, sidebar: { sections, v: 1 } }))} />
       </Row>
       <Row label="Open Folio on">
         <Seg value={prefs.landing as (typeof LANDING_PAGES)[number]["id"]} onChange={(landing) => update((p) => ({ ...p, landing }))} options={LANDING_PAGES.map((x) => ({ id: x.id, label: x.label }))} />

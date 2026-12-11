@@ -1,10 +1,11 @@
 "use server";
-import { safe } from "@/lib/safe-action";
+import { undoable } from "@/lib/undoable";
 import { revalidatePath } from "next/cache";
 import { requireMe } from "@/lib/server/session";
 import { all, get, now, run, uid } from "@/lib/db";
 import { atLeast, pageLevel, taskAccess, taskAssignees } from "@/lib/access";
 import { logActivity, notify } from "@/lib/activity";
+import { record } from "@/lib/changes";
 
 const refresh = () => revalidatePath("/", "layout");
 
@@ -62,6 +63,7 @@ async function deleteComment__impl(id: string) {
   const c = get<{ author_id: string }>("SELECT author_id FROM comments WHERE id = ?", id);
   if (!c || (c.author_id !== me.id && !me.is_admin)) throw new Error("Only the author can delete a comment");
   run("UPDATE comments SET deleted_at = ? WHERE id = ?", now(), id);
+  record(me.id, "comment", id, "trashed", false, true);
   refresh();
 }
 
@@ -92,11 +94,11 @@ async function followers__impl(taskId: string) {
   return taskAssignees(taskId);
 }
 
-export const listComments = safe(listComments__impl);
-export const addComment = safe(addComment__impl);
-export const resolveComment = safe(resolveComment__impl);
-export const deleteComment = safe(deleteComment__impl);
-export const markNotificationsRead = safe(markNotificationsRead__impl);
-export const toggleFavorite = safe(toggleFavorite__impl);
-export const addReminder = safe(addReminder__impl);
-export const followers = safe(followers__impl);
+export const listComments = undoable(listComments__impl);
+export const addComment = undoable(addComment__impl);
+export const resolveComment = undoable(resolveComment__impl);
+export const deleteComment = undoable(deleteComment__impl);
+export const markNotificationsRead = undoable(markNotificationsRead__impl);
+export const toggleFavorite = undoable(toggleFavorite__impl);
+export const addReminder = undoable(addReminder__impl);
+export const followers = undoable(followers__impl);

@@ -33,7 +33,7 @@ export function StatusChangeProvider({ children }: { children: ReactNode }) {
   const close = () => setAsk(null);
   const save = async () => {
     if (!ask || !date) return;
-    if (await run(() => bulkUpdate(ask.ids, { due_date: date }), "Deadline set")) close();
+    if (await run(() => bulkUpdate(ask.ids, { due_date: date }))) close();
   };
 
   return (

@@ -49,7 +49,7 @@ export type Entry = {
 };
 
 export type Page = {
-  id: string; parent_id: string | null; kind: "page" | "database" | "row"; title: string; icon: string | null; cover: string | null;
+  id: string; parent_id: string | null; kind: "page" | "database" | "row" | "note"; title: string; icon: string | null; cover: string | null;
   visibility: "workspace" | "private"; owner_id: string | null; position: number; full_width: number; small_text: number;
   font: string; locked: number; verified_until: number | null; created_by: string | null; created_at: number;
   updated_by: string | null; updated_at: number; trashed_at: number | null;
@@ -62,3 +62,15 @@ export type Activity = {
   id: number; user_id: string; action: string; client_id: string | null; task_id: string | null;
   page_id: string | null; entry_id: string | null; summary: string; meta: string; at: number;
 };
+
+// ---------- knowledge base ----------
+export type NoteStatus = "inbox" | "drafting" | "finalized";
+export const NOTE_STATUSES: { id: NoteStatus; label: string }[] = [
+  { id: "inbox", label: "Inbox" }, { id: "drafting", label: "Drafting" }, { id: "finalized", label: "Finalized" },
+];
+export type KbGroup = { id: string; kind: "notebook" | "topic"; name: string; icon: string | null; color: string; created_by: string; created_at: number; count: number };
+export type KbNote = {
+  id: string; title: string; icon: string | null; status: NoteStatus; notebook_id: string | null; topics: string[]; archived: boolean; saved: boolean;
+  image: string | null; preview: string; created_by: string | null; created_at: number; updated_at: number; updated_by: string | null; canEdit: boolean;
+};
+export type NoteMeta = { status: NoteStatus; notebook_id: string | null; topics: string[]; archived: boolean; saved: boolean; groups: KbGroup[] };

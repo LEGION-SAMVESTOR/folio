@@ -4,23 +4,26 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  BadgeCheck, ChevronRight, Copy, Database, Download, FileText, History, Image as ImageIcon, Link2, Lock, MessageSquare, MoreHorizontal,
+  Archive, ArchiveRestore, BadgeCheck, Bookmark, ChevronRight, Copy, Database, Download, FileText, History, Image as ImageIcon, Link2, Lock, MessageSquare, MoreHorizontal,
   Plus, Share2, Smile, Star, Trash2, Unlock,
 } from "lucide-react";
-import { Avatar, AvatarStack, cx, MenuItem, Modal, Popover, useAction } from "@/components/ui";
+import { Avatar, AvatarStack, cx, MenuItem, Popover, useAction } from "@/components/ui";
 import { useSession } from "@/components/session";
+import { HistoryDialog } from "@/components/history/HistoryDialog";
 import { Comments } from "@/components/worklog/Comments";
 import { PresenceBar, type Presence } from "@/components/editor/CollabEditor";
 import { pushRecent } from "@/components/shell/QuickFind";
 import { DatabaseView, RowProperties } from "@/components/database/DatabaseView";
 import { uploadFile } from "@/components/editor/EditorMenus";
 import {
-  createPage, duplicatePage, pagePermissions, pageSnapshots, restoreSnapshot, setPagePermission, setPrivate, trashPage, updatePage,
+  createPage, duplicatePage, pagePermissions, setPagePermission, setPrivate, trashPage, updatePage,
 } from "@/app/actions/pages";
 import { toggleFavorite } from "@/app/actions/social";
 import type { CommentRow } from "@/app/actions/social";
 import type { DatabaseData } from "@/lib/dbtypes";
-import type { Level, Page } from "@/lib/types";
+import type { Level, NoteMeta, Page } from "@/lib/types";
+import { NoteProps } from "@/components/kb/NoteProps";
+import { updateNote } from "@/app/actions/kb";
 import { dateTime, relative } from "@/lib/time";
 import type { FolioPartialBlock } from "@/components/editor/schema";
 
@@ -37,10 +40,10 @@ const COVERS = [
 
 type Crumb = Pick<Page, "id" | "title" | "icon" | "kind">;
 
-export function PageView({ page, level, crumbs, childPages, comments, backlinks, favorite, views, database, rowContext }: {
+export function PageView({ page, level, crumbs, childPages, comments, backlinks, favorite, views, database, rowContext, note }: {
   page: Page; level: Level; crumbs: Crumb[]; childPages: { id: string; title: string; icon: string | null; kind: string }[];
   comments: CommentRow[]; backlinks: { id: string; title: string; icon: string | null }[]; favorite: boolean;
-  views: { count: number; recent: { user_id: string; at: number }[] }; database: DatabaseData | null; rowContext: DatabaseData | null;
+  views: { count: number; recent: { user_id: string; at: number }[] }; database: DatabaseData | null; rowContext: DatabaseData | null; note: NoteMeta | null;
 }) {
   const { me, userMap, tz } = useSession();
   const router = useRouter();
@@ -76,6 +79,7 @@ export function PageView({ page, level, crumbs, childPages, comments, backlinks,
     a.click();
   }
 
+  const book = note?.notebook_id ? note.groups.find((g) => g.id === note.notebook_id) : undefined;
   const verified = page.verified_until && page.verified_until > Date.now();
 
   return (
@@ -83,6 +87,12 @@ export function PageView({ page, level, crumbs, childPages, comments, backlinks,
       {/* top bar */}
       <div className="no-print sticky top-0 z-20 flex h-11 items-center gap-2 bg-bg/90 px-3 backdrop-blur">
         <nav className="flex min-w-0 flex-1 items-center gap-0.5 text-sm">
+          {crumbs[0]?.kind === "note" && (
+            <span className="flex min-w-0 items-center gap-0.5">
+              <Link href="/kb" className="truncate rounded px-1.5 py-0.5 hover:bg-hover">Knowledge Base</Link><ChevronRight size={13} className="shrink-0 text-faint" />
+              {book && <><Link href={`/kb/group/${book.id}`} className="truncate rounded px-1.5 py-0.5 hover:bg-hover">{book.icon} {book.name}</Link><ChevronRight size={13} className="shrink-0 text-faint" /></>}
+            </span>
+          )}
           {crumbs.map((c, i) => (
             <span key={c.id} className="flex min-w-0 items-center gap-0.5">
               {i > 0 && <ChevronRight size={13} className="shrink-0 text-faint" />}
@@ -95,11 +105,15 @@ export function PageView({ page, level, crumbs, childPages, comments, backlinks,
         </nav>
         <PresenceBar presence={presence} selfId={me.id} />
         <span className="hidden text-xs text-faint md:inline">Edited {relative(page.updated_at, tz)}</span>
-        {canFull && <ShareMenu page={page} />}
-        <button className="icon-btn" title="Version history" onClick={() => setHistoryOpen(true)}><History size={16} /></button>
-        <button className="icon-btn" title={favorite ? "Remove from favorites" : "Add to favorites"} onClick={() => run(() => toggleFavorite("page", page.id))}>
+        {canFull && !note && <ShareMenu page={page} />}
+        <button className="icon-btn" title="History" onClick={() => setHistoryOpen(true)}><History size={16} /></button>
+        {note ? (
+          <button className="icon-btn" title={note.saved ? "Remove from Saved" : "Save for yourself"} aria-label="Save" onClick={() => run(() => toggleFavorite("note", page.id))}>
+            <Bookmark size={16} className={note.saved ? "fill-[var(--accent-icon)] text-[var(--accent-icon)]" : ""} />
+          </button>
+        ) : <button className="icon-btn" title={favorite ? "Remove from favorites" : "Add to favorites"} onClick={() => run(() => toggleFavorite("page", page.id))}>
           <Star size={16} className={favorite ? "fill-[var(--warning)] text-[var(--warning)]" : ""} />
-        </button>
+        </button>}
         <Popover width={260} align="end" trigger={({ toggle }) => <button className="icon-btn" onClick={toggle}><MoreHorizontal size={16} /></button>}>
           {(close) => (
             <>
@@ -115,8 +129,8 @@ export function PageView({ page, level, crumbs, childPages, comments, backlinks,
               <MenuItem disabled={!canEdit} right={<Toggle on={!!page.small_text} />} onClick={() => run(() => updatePage(page.id, { small_text: page.small_text ? 0 : 1 }))}>Small text</MenuItem>
               <MenuItem disabled={!canEdit} right={<Toggle on={!!page.full_width} />} onClick={() => run(() => updatePage(page.id, { full_width: page.full_width ? 0 : 1 }))}>Full width</MenuItem>
               {canFull && <MenuItem icon={page.locked ? <Unlock size={14} /> : <Lock size={14} />} onClick={() => { close(); run(() => updatePage(page.id, { locked: page.locked ? 0 : 1 })); }}>{page.locked ? "Unlock page" : "Lock page"}</MenuItem>}
-              {canEdit && page.kind === "page" && (
-                <MenuItem icon={<BadgeCheck size={14} />} onClick={() => { close(); run(() => updatePage(page.id, { verified_until: verified ? null : Date.now() + 90 * 86400000 }), verified ? "Verification removed" : "Verified for 90 days"); }}>
+              {canEdit && (page.kind === "page" || note) && (
+                <MenuItem icon={<BadgeCheck size={14} />} onClick={() => { close(); run(() => updatePage(page.id, { verified_until: verified ? null : Date.now() + 90 * 86400000 })); }}>
                   {verified ? "Remove verification" : "Verify page (90 days)"}
                 </MenuItem>
               )}
@@ -126,7 +140,7 @@ export function PageView({ page, level, crumbs, childPages, comments, backlinks,
               {page.kind !== "database" && <MenuItem icon={<Download size={14} />} onClick={() => { close(); exportAs("md"); }}>Export Markdown</MenuItem>}
               {page.kind !== "database" && <MenuItem icon={<Download size={14} />} onClick={() => { close(); exportAs("html"); }}>Export HTML</MenuItem>}
               <MenuItem icon={<FileText size={14} />} onClick={() => { close(); setTimeout(() => window.print(), 50); }}>Print / Save as PDF</MenuItem>
-              {canFull && page.kind !== "row" && (
+              {canFull && page.kind !== "row" && !note && (
                 <MenuItem onClick={() => { close(); run(() => setPrivate(page.id, page.visibility !== "private")); }}>
                   {page.visibility === "private" ? "Move to Workspace" : "Move to Private"}
                 </MenuItem>
@@ -134,10 +148,11 @@ export function PageView({ page, level, crumbs, childPages, comments, backlinks,
               {canEdit && (
                 <>
                   <div className="my-1 border-t border-line" />
+                  {note && <MenuItem icon={note.archived ? <ArchiveRestore size={14} /> : <Archive size={14} />} onClick={() => { close(); run(() => updateNote(page.id, { archived: !note.archived })); }}>{note.archived ? "Take out of the archive" : "Archive"}</MenuItem>}
                   <MenuItem icon={<Trash2 size={14} />} danger onClick={async () => {
                     close();
-                    const ok = await run(() => trashPage(page.id), "Moved to trash");
-                    if (ok !== undefined) router.push(page.parent_id ? `/p/${page.parent_id}` : "/");
+                    const ok = await run(() => trashPage(page.id));
+                    if (ok !== undefined) router.push(page.parent_id ? `/p/${page.parent_id}` : note ? "/kb" : "/");
                   }}>Move to trash</MenuItem>
                 </>
               )}
@@ -183,6 +198,8 @@ export function PageView({ page, level, crumbs, childPages, comments, backlinks,
           />
         </div>
 
+        {note && <NoteProps id={page.id} note={note} canEdit={canEdit} />}
+
         {rowContext && row && (
           <div className="mb-2 border-b border-line pb-3">
             <div className="mb-1 text-xs text-faint">In <Link href={`/p/${rowContext.id}`} className="underline">{rowContext.icon} {rowContext.title || "Untitled database"}</Link></div>
@@ -202,7 +219,7 @@ export function PageView({ page, level, crumbs, childPages, comments, backlinks,
           </div>
         )}
 
-        {page.kind === "page" && (childPages.length > 0 || canEdit) && (
+        {(page.kind === "page" || note) && (childPages.length > 0 || canEdit) && (
           <div className="no-print mt-6 flex flex-col">
             {childPages.map((c) => (
               <Link key={c.id} href={`/p/${c.id}`} className="flex items-center gap-2 rounded px-1 py-1 text-[15px] hover:bg-hover">
@@ -236,8 +253,8 @@ export function PageView({ page, level, crumbs, childPages, comments, backlinks,
         </div>
       </div>
 
-      <HistoryModal open={historyOpen} onClose={() => setHistoryOpen(false)} pageId={page.id} canRestore={canEdit && !database}
-        onRestore={(blocks) => { setRestore(blocks); setHistoryOpen(false); }} />
+      <HistoryDialog open={historyOpen} onClose={() => setHistoryOpen(false)} entity="page" id={page.id}
+        text={database ? undefined : { kind: "page", canRestore: canEdit, onRestore: (blocks) => { setRestore(blocks); setHistoryOpen(false); } }} />
     </div>
   );
 }
@@ -331,41 +348,5 @@ function ShareMenu({ page }: { page: Page }) {
         </select>
       </div>
     </Popover>
-  );
-}
-
-function HistoryModal({ open, onClose, pageId, canRestore, onRestore }: { open: boolean; onClose: () => void; pageId: string; canRestore: boolean; onRestore: (b: FolioPartialBlock[]) => void }) {
-  const { userMap, tz } = useSession();
-  const { run } = useAction();
-  const [list, setList] = useState<{ id: number; created_at: number; created_by: string | null; text: string }[] | null>(null);
-  const [sel, setSel] = useState<number | null>(null);
-  useEffect(() => {
-    if (!open) return;
-    setList(null);
-    pageSnapshots(pageId).then((l) => { setList(l); setSel(l[0]?.id ?? null); });
-  }, [open, pageId]);
-  const cur = list?.find((s) => s.id === sel);
-  return (
-    <Modal open={open} onClose={onClose} title="Version history" width={860}>
-      <div className="flex h-[60vh]">
-        <div className="flex-1 overflow-auto whitespace-pre-wrap border-r border-line p-5 text-sm leading-relaxed">
-          {!list ? "Loading…" : !list.length ? <span className="text-muted">No saved versions yet. Folio saves a version at most every 10 minutes while a page is being edited.</span> : cur?.text || <span className="text-faint">(empty)</span>}
-        </div>
-        <div className="flex w-[260px] flex-col overflow-auto p-2">
-          {list?.map((s) => (
-            <button key={s.id} onClick={() => setSel(s.id)} className={cx("flex flex-col items-start rounded-md px-2 py-1.5 text-left text-sm hover:bg-hover", sel === s.id && "bg-active")}>
-              <span className="font-medium">{dateTime(s.created_at, tz)}</span>
-              <span className="flex items-center gap-1 text-xs text-muted"><Avatar user={userMap.get(s.created_by ?? "")} size={14} />{userMap.get(s.created_by ?? "")?.name ?? "Unknown"}</span>
-            </button>
-          ))}
-          {canRestore && sel !== null && (
-            <button className="btn btn-primary mt-auto justify-center" onClick={async () => {
-              const blocks = await run(() => restoreSnapshot(pageId, sel), "Version restored");
-              if (blocks) onRestore(blocks);
-            }}>Restore this version</button>
-          )}
-        </div>
-      </div>
-    </Modal>
   );
 }

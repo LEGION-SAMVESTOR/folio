@@ -1,10 +1,11 @@
 "use server";
-import { safe } from "@/lib/safe-action";
+import { undoable } from "@/lib/undoable";
 import { revalidatePath } from "next/cache";
 import { requireMe } from "@/lib/server/session";
 import { all, get, now, run, tx, uid } from "@/lib/db";
 import { canDeleteEntry, canEditEntry, taskAccess, taskAssignees } from "@/lib/access";
 import { logActivity, notify } from "@/lib/activity";
+import { record } from "@/lib/changes";
 import { indexDoc, unindex } from "@/lib/search";
 import { addDays, todayKey } from "@/lib/time";
 import { TIMEZONE } from "@/lib/config";
@@ -53,6 +54,7 @@ async function updateClient__impl(id: string, patch: Partial<Pick<Client, "name"
   run("UPDATE clients SET name = ?, color = ?, contact = ?, notes = ?, status = ?, logo = ?, code = ?, sort_order = ?, updated_at = ? WHERE id = ?",
     next.name, next.color, clean(next.contact, 1000), clean(next.notes, 5000), next.status, next.logo, next.code, Number(next.sort_order) || 100, now(), id);
   indexDoc("client", id, next.name, `${next.contact}\n${next.notes}`);
+  for (const k of ["name", "color", "contact", "notes", "status", "logo", "code", "sort_order"] as const) if (patch[k] !== undefined) record(me.id, "client", id, k, c[k], get<Client>("SELECT * FROM clients WHERE id = ?", id)![k]);
   const changed = Object.keys(patch).filter((k) => (patch as any)[k] !== (c as any)[k]);
   if (changed.length) logActivity(me.id, "client.updated", { clientId: id, summary: next.name, meta: { fields: changed, status: patch.status } });
   refresh();
@@ -179,6 +181,7 @@ async function updateTask__impl(id: string, patch: Partial<{
   if (!sets.length) return;
   sets.push("updated_at = ?"); params.push(t);
   run(`UPDATE tasks SET ${sets.join(", ")} WHERE id = ?`, ...params, id);
+  for (const [k, [a, b]] of Object.entries(changes)) record(me.id, "task", id, k, a, b);
 
   const title = (changes.title?.[1] as string) ?? task.title;
   const clientId = (changes.client_id?.[1] as string) ?? task.client_id;
@@ -238,6 +241,7 @@ function spawnNextRecurrence(task: Task, assignees: string[], actorId: string) {
     task.created_by, t, t, task.team, task.kind, due, t,
   );
   for (const a of assignees) run("INSERT INTO task_assignees (task_id, user_id) VALUES (?,?)", id, a);
+  record(actorId, "task", id, "created", false, true); // undoing "done" takes the next one away again
   logActivity(actorId, "task.created", { taskId: id, clientId: task.client_id, summary: task.title, meta: { recurring: true } });
 }
 
@@ -253,6 +257,7 @@ async function setAssignees__impl(id: string, userIds: string[]) {
     for (const u of next) run("INSERT INTO task_assignees (task_id, user_id) VALUES (?,?)", id, u);
     run("UPDATE tasks SET updated_at = ? WHERE id = ?", now(), id);
   });
+  record(me.id, "task", id, "assignees", [...assignees].sort(), [...next].sort());
   logActivity(me.id, "task.assigned", { taskId: id, clientId: task.client_id, summary: task.title, meta: { added, removed } });
   notify(added, me.id, { kind: "assigned", targetType: "task", targetId: id, title: `${me.name} assigned you: ${task.title}` });
   refresh();
@@ -263,6 +268,7 @@ async function deleteTask__impl(id: string) {
   const { task } = mustEdit(id, me, true);
   run("UPDATE tasks SET deleted_at = ? WHERE id = ?", now(), id);
   unindex("task", id);
+  record(me.id, "task", id, "trashed", false, true);
   logActivity(me.id, "task.deleted", { taskId: id, clientId: task.client_id, summary: task.title });
   refresh();
 }
@@ -273,7 +279,8 @@ async function restoreTask__impl(id: string) {
   if (!task || !task.deleted_at) throw new Error("Task not found in trash");
   if (task.created_by !== me.id && !me.is_admin) throw new Error("Only the task's creator can restore it");
   run("UPDATE tasks SET deleted_at = NULL WHERE id = ?", id);
-  indexDoc("task", id, task.title, "");
+  record(me.id, "task", id, "trashed", true, false);
+  if (task.kind !== "personal") reindexTask(id);
   logActivity(me.id, "task.restored", { taskId: id, clientId: task.client_id, summary: task.title });
   refresh();
 }
@@ -321,6 +328,8 @@ async function addEntry__impl(taskId: string, input: EntryInput) {
   run("UPDATE tasks SET updated_at = ? WHERE id = ?", t, taskId);
   if (task.status === "to_be_started" && statusesFor(loadStatuses(), task.team).some((s) => s.id === "in_progress")) {
     run("UPDATE tasks SET status = 'in_progress', status_changed_at = ? WHERE id = ?", t, taskId);
+    record(me.id, "task", taskId, "status", task.status, "in_progress");
+    record(me.id, "task", taskId, "status_changed_at", task.status_changed_at, t);
     if (task.kind !== "personal") logActivity(me.id, "task.status", { taskId, clientId: task.client_id, summary: task.title, meta: { from: "to_be_started", to: "in_progress", auto: true } });
   }
   logActivity(me.id, "entry.created", { taskId, clientId: task.client_id, entryId: id, summary: entryPreview(text), meta: { minutes, type: input.type || "update", images: JSON.parse(images).length } });
@@ -361,6 +370,7 @@ async function deleteEntry__impl(entryId: string) {
   const r = taskAccess(e.task_id, me);
   if (!r || !canDeleteEntry(e, r.access, me)) throw new Error("Only the author or the task creator can remove this entry");
   run("UPDATE entries SET deleted_at = ?, deleted_by = ? WHERE id = ?", now(), me.id, entryId);
+  record(me.id, "entry", entryId, "trashed", false, true);
   logActivity(me.id, "entry.deleted", { taskId: e.task_id, clientId: r.task.client_id, entryId, summary: entryPreview(e.text) });
   reindexTask(e.task_id);
   refresh();
@@ -373,6 +383,7 @@ async function restoreEntry__impl(entryId: string) {
   const r = taskAccess(e.task_id, me);
   if (!r || !(e.author_id === me.id || r.access.manage)) throw new Error("Not allowed");
   run("UPDATE entries SET deleted_at = NULL, deleted_by = NULL WHERE id = ?", entryId);
+  record(me.id, "entry", entryId, "trashed", true, false);
   logActivity(me.id, "entry.restored", { taskId: e.task_id, clientId: r.task.client_id, entryId, summary: entryPreview(e.text) });
   reindexTask(e.task_id);
   refresh();
@@ -406,19 +417,19 @@ async function taskAssigneesOf__impl(taskId: string) {
   return taskAssignees(taskId);
 }
 
-export const createClient = safe(createClient__impl);
-export const updateClient = safe(updateClient__impl);
-export const createTask = safe(createTask__impl);
-export const findParkedTask = safe(findParkedTask__impl);
-export const updateTask = safe(updateTask__impl);
-export const bulkUpdate = safe(bulkUpdate__impl);
-export const setAssignees = safe(setAssignees__impl);
-export const deleteTask = safe(deleteTask__impl);
-export const restoreTask = safe(restoreTask__impl);
-export const duplicateTask = safe(duplicateTask__impl);
-export const addEntry = safe(addEntry__impl);
-export const editEntry = safe(editEntry__impl);
-export const deleteEntry = safe(deleteEntry__impl);
-export const restoreEntry = safe(restoreEntry__impl);
-export const entryRevisions = safe(entryRevisions__impl);
-export const taskAssigneesOf = safe(taskAssigneesOf__impl);
+export const createClient = undoable(createClient__impl);
+export const updateClient = undoable(updateClient__impl);
+export const createTask = undoable(createTask__impl);
+export const findParkedTask = undoable(findParkedTask__impl);
+export const updateTask = undoable(updateTask__impl);
+export const bulkUpdate = undoable(bulkUpdate__impl);
+export const setAssignees = undoable(setAssignees__impl);
+export const deleteTask = undoable(deleteTask__impl);
+export const restoreTask = undoable(restoreTask__impl);
+export const duplicateTask = undoable(duplicateTask__impl);
+export const addEntry = undoable(addEntry__impl);
+export const editEntry = undoable(editEntry__impl);
+export const deleteEntry = undoable(deleteEntry__impl);
+export const restoreEntry = undoable(restoreEntry__impl);
+export const entryRevisions = undoable(entryRevisions__impl);
+export const taskAssigneesOf = undoable(taskAssigneesOf__impl);
