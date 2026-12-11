@@ -141,7 +141,7 @@ function Integrations({ webhooks, tokens }: { webhooks: any[]; tokens: any[] }) 
         </form>
         {webhooks.map((w) => (
           <div key={w.id} className="flex items-center gap-3 text-sm"><code className="flex-1 truncate">{w.url}</code><span className="text-faint">{JSON.parse(w.events).join(", ")}</span>
-            <button className="icon-btn" onClick={() => run(() => removeWebhook(w.id))}><Trash2 size={14} /></button></div>
+            <button title="Delete" className="icon-btn" onClick={() => run(() => removeWebhook(w.id))}><Trash2 size={14} /></button></div>
         ))}
       </section>
       <section className="flex flex-col gap-3">
@@ -154,7 +154,7 @@ function Integrations({ webhooks, tokens }: { webhooks: any[]; tokens: any[] }) 
         {newToken && (
           <div className="rounded-lg border border-[rgba(15,157,88,0.4)] bg-[rgba(15,157,88,0.08)] p-3 text-sm">
             Copy this token now — it won't be shown again:
-            <div className="mt-1 flex items-center gap-2"><code className="flex-1 break-all">{newToken}</code><button className="icon-btn" onClick={() => navigator.clipboard?.writeText(newToken)}><Copy size={14} /></button></div>
+            <div className="mt-1 flex items-center gap-2"><code className="flex-1 break-all">{newToken}</code><button title="Copy" className="icon-btn" onClick={() => navigator.clipboard?.writeText(newToken)}><Copy size={14} /></button></div>
           </div>
         )}
         {tokens.map((t) => (

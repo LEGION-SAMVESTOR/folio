@@ -122,7 +122,7 @@ function ViewTab({ v, active, onClick, canEdit, onDeleted }: { v: View; active: 
     <span className={cx("group/tab flex items-center rounded-md", active && "bg-active")}>
       <button className={cx("btn h-7 pr-1", active ? "font-medium" : "text-muted")} onClick={onClick}>{VIEW_ICONS[v.type]}{v.name}</button>
       {active && canEdit && (
-        <Popover trigger={({ toggle }) => <button className="icon-btn opacity-60 hover:opacity-100" onClick={toggle}><MoreHorizontal size={13} /></button>}>
+        <Popover trigger={({ toggle }) => <button title="More options" className="icon-btn opacity-60 hover:opacity-100" onClick={toggle}><MoreHorizontal size={13} /></button>}>
           {(close) => (
             <>
               <MenuItem onClick={() => { close(); setRenaming(true); }}>Rename</MenuItem>
@@ -186,7 +186,7 @@ function FilterMenu({ props, cfg, save, disabled }: { props: Property[]; cfg: Vi
                 <input className="input h-7 flex-1" type={kind === "date" ? "date" : kind === "number" ? "number" : "text"} value={f.value ?? ""} onChange={(e) => upd({ value: e.target.value })} />
               ))}
               {!op.needsValue && <span className="flex-1" />}
-              <button className="icon-btn" onClick={() => set(filters.filter((_, j) => j !== i))}><X size={14} /></button>
+              <button title="Remove" className="icon-btn" onClick={() => set(filters.filter((_, j) => j !== i))}><X size={14} /></button>
             </div>
           );
         })}
@@ -214,7 +214,7 @@ function SortMenu({ props, cfg, save, disabled }: { props: Property[]; cfg: View
             <select className="input h-7 w-[120px]" value={s.dir} onChange={(e) => save({ sorts: sorts.map((x, j) => (j === i ? { ...x, dir: e.target.value as "asc" | "desc" } : x)) })}>
               <option value="asc">Ascending</option><option value="desc">Descending</option>
             </select>
-            <button className="icon-btn" onClick={() => save({ sorts: sorts.filter((_, j) => j !== i) })}><X size={14} /></button>
+            <button title="Remove" className="icon-btn" onClick={() => save({ sorts: sorts.filter((_, j) => j !== i) })}><X size={14} /></button>
           </div>
         ))}
         <button className="btn justify-start text-muted" onClick={() => props[0] && save({ sorts: [...sorts, { prop: props[0].id, dir: "asc" }] })}><Plus size={14} />Add sort</button>
@@ -384,7 +384,7 @@ function OptionsEditor({ prop }: { prop: Property }) {
               <option value="todo">To-do</option><option value="in_progress">Doing</option><option value="complete">Done</option>
             </select>
           )}
-          <button className="icon-btn" onClick={() => saveOpts(opts.filter((_, j) => j !== i))}><X size={13} /></button>
+          <button title="Remove" className="icon-btn" onClick={() => saveOpts(opts.filter((_, j) => j !== i))}><X size={13} /></button>
         </div>
       ))}
       <button className="btn h-7 justify-start text-muted" onClick={() => saveOpts([...opts, { id: Math.random().toString(36).slice(2, 12), name: `Option ${opts.length + 1}`, color: "default", ...(prop.type === "status" ? { group: "todo" as const } : {}) }])}>
@@ -440,7 +440,7 @@ function RowMenu({ row, canEdit }: { row: DbRow; canEdit: boolean }) {
   const router = useRouter();
   if (!canEdit) return null;
   return (
-    <Popover trigger={({ toggle }) => <button className="icon-btn opacity-0 group-hover/row:opacity-100" onClick={toggle}><MoreHorizontal size={14} /></button>}>
+    <Popover trigger={({ toggle }) => <button title="More options" className="icon-btn opacity-0 group-hover/row:opacity-100" onClick={toggle}><MoreHorizontal size={14} /></button>}>
       {(close) => (
         <>
           <MenuItem icon={<FileText size={14} />} onClick={() => { close(); router.push(`/p/${row.id}`); }}>Open as page</MenuItem>
@@ -610,9 +610,9 @@ function CalendarView({ data, view, rows, newRow }: { data: DatabaseData; view: 
     <div className="pt-2">
       <div className="mb-2 flex items-center gap-2">
         <span className="text-lg font-semibold">{monthLabel(month)}</span>
-        <button className="icon-btn" onClick={() => setMonth(addMonths(month, -1))}><ChevronLeft size={16} /></button>
+        <button title="Earlier" className="icon-btn" onClick={() => setMonth(addMonths(month, -1))}><ChevronLeft size={16} /></button>
         <button className="btn h-7" onClick={() => setMonth(today.slice(0, 7))}>Today</button>
-        <button className="icon-btn" onClick={() => setMonth(addMonths(month, 1))}><ChevronRight size={16} /></button>
+        <button title="Later" className="icon-btn" onClick={() => setMonth(addMonths(month, 1))}><ChevronRight size={16} /></button>
       </div>
       <div className="grid grid-cols-7 border-l border-t border-line text-[13px]">
         {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => <div key={d} className="border-b border-r border-line px-2 py-1 text-xs text-faint">{d}</div>)}
@@ -621,7 +621,7 @@ function CalendarView({ data, view, rows, newRow }: { data: DatabaseData; view: 
             {d && (
               <>
                 <div className="flex items-center justify-between">
-                  {data.canEdit && p.type === "date" ? <button className="icon-btn h-5 w-5 opacity-0 group-hover/day:opacity-100" onClick={() => newRow(undefined, { [p.id]: { start: d } })}><Plus size={12} /></button> : <span />}
+                  {data.canEdit && p.type === "date" ? <button title="Add" className="icon-btn h-5 w-5 opacity-0 group-hover/day:opacity-100" onClick={() => newRow(undefined, { [p.id]: { start: d } })}><Plus size={12} /></button> : <span />}
                   <span className={cx("px-1 text-xs", d === today && "rounded-full bg-danger px-1.5 font-semibold text-[var(--danger-fg)]")}>{Number(d.slice(8))}</span>
                 </div>
                 <div className="mt-1 flex flex-col gap-0.5">
@@ -654,9 +654,9 @@ function TimelineView({ data, view, rows }: { data: DatabaseData; view: View; ro
   return (
     <div className="pt-2">
       <div className="mb-2 flex items-center gap-2">
-        <button className="icon-btn" onClick={() => setStart(addDays(start, -14))}><ChevronLeft size={16} /></button>
+        <button title="Earlier" className="icon-btn" onClick={() => setStart(addDays(start, -14))}><ChevronLeft size={16} /></button>
         <button className="btn h-7" onClick={() => setStart(addDays(today, -7))}>Today</button>
-        <button className="icon-btn" onClick={() => setStart(addDays(start, 14))}><ChevronRight size={16} /></button>
+        <button title="Later" className="icon-btn" onClick={() => setStart(addDays(start, 14))}><ChevronRight size={16} /></button>
         {undated > 0 && <span className="text-xs text-faint">{undated} rows without dates aren't shown</span>}
       </div>
       <div ref={ref} className="overflow-x-auto border border-line">

@@ -23,6 +23,7 @@ import { ToastProvider } from "@/components/ui";
 import { getMe } from "@/lib/server/session";
 import { getPrefs, officeCss } from "@/lib/server/appearance";
 import { cleanCss, prefsToCss, prefsToDataAttrs, resolvePalette } from "@/lib/appearance";
+import { Tooltips } from "@/components/shell/Tooltips";
 import { BootScreen } from "@/components/appearance/BootScreen";
 import { AppearanceRuntime } from "@/components/appearance/AppearanceRuntime";
 
@@ -66,6 +67,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <BootScreen prefs={prefs} />
         <AppearanceRuntime prefs={prefs} officeCss={office} />
         <ToastProvider>{children}</ToastProvider>
+        <Tooltips />
       </body>
     </html>
   );

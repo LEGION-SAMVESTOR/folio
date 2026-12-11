@@ -73,7 +73,7 @@ export function TaskDetail({ task, access, entries, comments, activity, favorite
           <button className="icon-btn" title="Favorite" onClick={() => run(() => toggleFavorite("task", task.id))}>
             <Star size={16} className={favorite ? "fill-[var(--warning)] text-[var(--warning)]" : ""} />
           </button>
-          <Popover align="end" trigger={({ toggle }) => <button className="icon-btn" onClick={toggle}><MoreHorizontal size={16} /></button>}>
+          <Popover align="end" trigger={({ toggle }) => <button title="More options" className="icon-btn" onClick={toggle}><MoreHorizontal size={16} /></button>}>
             {(close) => (
               <>
                 <MenuItem icon={<Link2 size={14} />} onClick={() => { close(); navigator.clipboard?.writeText(`${location.origin}/tasks/${task.id}`); }}>Copy link</MenuItem>

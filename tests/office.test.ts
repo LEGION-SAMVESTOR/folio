@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { assignKeys } from "@/lib/keytips";
 import { all, get, now, run, setSetting, uid } from "@/lib/db";
 import { historyOf, inGroup, record, undoGroup } from "@/lib/changes";
 import { cleanFormat, DEFAULT_FORMAT, fill } from "@/lib/checkinformat";
@@ -209,5 +210,15 @@ describe("health", () => {
   it("checks each daily backup opens", () => {
     makeBackup("daily");
     expect(get<any>("SELECT value FROM settings WHERE key = 'backup_check_error'")!.value).toBe("");
+  });
+});
+
+describe("sidebar keys", () => {
+  it("keeps Folio's own letters and numbers the rest", () => {
+    const ids = ["search", "/", "section:Work", "/tasks", ...Array.from({ length: 10 }, (_, i) => `/p/${i}`)];
+    const k = assignKeys(ids);
+    expect(k.slice(0, 5)).toEqual(["S", "H", "1", "T", "2"]);
+    expect(k.at(-1)).toBe("002");
+    expect(new Set(k).size).toBe(k.length);
   });
 });

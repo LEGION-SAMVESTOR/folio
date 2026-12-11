@@ -171,17 +171,17 @@ function DoneBox({ t, editable }: { t: TaskWithMeta; editable: boolean }) {
   const canReopen = statusesForTeam(t.team).some((s) => s.id === "in_progress");
   return (
     <button
-      title={editable ? (kind === "done" ? "Reopen" : "Mark done") : "View only"}
+      title={editable ? (kind === "done" ? "Done. Click to reopen" : "Mark as done") : "View only: you're not on this task"}
       disabled={!editable}
       onClick={() => changeStatus(t, kind === "done" ? (canReopen ? "in_progress" : statusesForTeam(t.team)[0].id) : "done")}
       className={cx(
-        "flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border transition-colors duration-[var(--dur-fast)]",
+        "group/tick flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border transition-colors duration-[var(--dur-fast)]",
         kind === "done" ? "border-[var(--success)] on-fill bg-[var(--success)] text-[var(--success-fg)]" : kind === "cancelled" ? "border-line bg-subtle" : "border-control",
         kind === "done" && justDone(t.id) && "tick-done",
         editable && kind !== "done" && "hover:border-[var(--success)] hover:bg-[color-mix(in_srgb,var(--success)_12%,transparent)]",
       )}
     >
-      {kind === "done" && <svg width="10" height="10" viewBox="0 0 12 12"><path d="M2 6l3 3 5-6" stroke="currentColor" strokeWidth="2" fill="none" /></svg>}
+      {(kind === "done" || editable) && <svg className={kind === "done" ? undefined : "text-[var(--success)] opacity-0 group-hover/tick:opacity-100"} width="10" height="10" viewBox="0 0 12 12"><path d="M2 6l3 3 5-6" stroke="currentColor" strokeWidth="2" fill="none" /></svg>}
     </button>
   );
 }

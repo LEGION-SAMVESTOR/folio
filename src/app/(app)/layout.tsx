@@ -14,6 +14,7 @@ import { TaskPanel, TaskPanelProvider } from "@/components/worklog/TaskPanel";
 import { MobileBar } from "@/components/shell/MobileBar";
 import { ReviewPrompt } from "@/components/worklog/Review";
 import { reviewConfig } from "@/lib/server/review";
+import { KeyTips } from "@/components/shell/KeyTips";
 import { Heartbeat } from "@/components/shell/Heartbeat";
 import { CheckinBackup } from "@/components/shell/CheckinBackup";
 import { taskFields } from "@/lib/server/taskfields";
@@ -57,6 +58,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <QuickFind />
       <CheckinBackup />
       <Heartbeat />
+      <KeyTips />
       </TaskPanelProvider>
       </StatusChangeProvider>
       </UndoProvider>

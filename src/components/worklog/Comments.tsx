@@ -64,7 +64,7 @@ function CommentItem({ c, canComment }: { c: CommentRow; canComment: boolean }) 
           <span className="text-xs text-faint" title={dateTime(c.created_at, tz)}>{relative(c.created_at, tz)}</span>
           {c.resolved_at && <span className="text-xs text-[var(--success)]">Resolved</span>}
           <span className="ml-auto opacity-0 group-hover:opacity-100">
-            <Popover align="end" trigger={({ toggle }) => <button className="icon-btn" onClick={toggle}><MoreHorizontal size={14} /></button>}>
+            <Popover align="end" trigger={({ toggle }) => <button title="More options" className="icon-btn" onClick={toggle}><MoreHorizontal size={14} /></button>}>
               {(close) => (
                 <>
                   {!c.parent_id && canComment && (

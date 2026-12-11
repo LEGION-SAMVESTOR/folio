@@ -114,7 +114,7 @@ export function PageView({ page, level, crumbs, childPages, comments, backlinks,
         ) : <button className="icon-btn" title={favorite ? "Remove from favorites" : "Add to favorites"} onClick={() => run(() => toggleFavorite("page", page.id))}>
           <Star size={16} className={favorite ? "fill-[var(--warning)] text-[var(--warning)]" : ""} />
         </button>}
-        <Popover width={260} align="end" trigger={({ toggle }) => <button className="icon-btn" onClick={toggle}><MoreHorizontal size={16} /></button>}>
+        <Popover width={260} align="end" trigger={({ toggle }) => <button title="More options" className="icon-btn" onClick={toggle}><MoreHorizontal size={16} /></button>}>
           {(close) => (
             <>
               <div className="flex gap-1 p-1">

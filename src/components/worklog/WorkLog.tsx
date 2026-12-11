@@ -171,7 +171,7 @@ function EntryCard({ e, canEdit, canManage }: { e: E; canEdit: boolean; canManag
           </button>
         )}
         <span className="ml-auto opacity-0 group-hover:opacity-100">
-          <Popover align="end" trigger={({ toggle }) => <button className="icon-btn" onClick={toggle}><MoreHorizontal size={15} /></button>}>
+          <Popover align="end" trigger={({ toggle }) => <button title="More options" className="icon-btn" onClick={toggle}><MoreHorizontal size={15} /></button>}>
             {(close) => (
               <>
                 {mine && canEdit && <MenuItem icon={<Pencil size={14} />} onClick={() => { close(); setEditing(true); }}>Edit</MenuItem>}

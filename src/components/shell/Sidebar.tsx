@@ -161,7 +161,7 @@ export function Sidebar({ pages, favorites, unread, requests = 0, workspace, sec
           {on("inbox") && <NavLink href="/inbox" icon={<Inbox size={16} />} badge={unread}>Inbox</NavLink>}
         </nav>
 
-        <div className={cx("mt-3 flex-1 overflow-y-auto pb-4", rail ? "px-2 [scrollbar-width:none]" : "px-2")}>
+        <div data-keytip-scroll className={cx("mt-3 flex-1 overflow-y-auto pb-4", rail ? "px-2 [scrollbar-width:none]" : "px-2")}>
           {!firstWork && <SavedViews />}
           {order.map((id) => <Fragment key={id}>{blocks[id]}</Fragment>)}
 
@@ -188,11 +188,11 @@ function UserMenu({ workspace }: { workspace: string }) {
   return (
     <Popover width={272} trigger={({ toggle }) => (
       rail ? (
-        <button onClick={toggle} title={`${me.name} · ${workspace}`} className="flex h-9 w-9 items-center justify-center rounded-md hover:bg-hover">
+        <button data-keytip="me" onClick={toggle} title={`${me.name} · ${workspace}`} className="flex h-9 w-9 items-center justify-center rounded-md hover:bg-hover">
           <Avatar user={me} size={24} />
         </button>
       ) : (
-        <button onClick={toggle} className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 hover:bg-hover">
+        <button data-keytip="me" onClick={toggle} className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 hover:bg-hover">
           <Avatar user={me} size={22} />
           <span className="min-w-0 flex-1 truncate text-left font-medium">{me.name}</span>
           <span className="truncate text-xs text-faint">{workspace}</span>
@@ -238,7 +238,7 @@ function Section({ title, children, action }: { title: string; children: ReactNo
   return (
     <div className="mt-3 first:mt-0">
       <div className="group/sec flex h-7 items-center pr-1 text-xs font-medium text-muted max-md:h-9">
-        <button className="flex h-full min-w-0 flex-1 items-center gap-1 px-2 text-left transition-colors duration-[var(--dur-fast)] hover:text-fg" aria-expanded={open} title={`${open ? "Hide" : "Show"} ${title}`} onClick={toggle}>
+        <button data-keytip={`section:${title}`} className="flex h-full min-w-0 flex-1 items-center gap-1 px-2 text-left transition-colors duration-[var(--dur-fast)] hover:text-fg" aria-expanded={open} title={`${open ? "Hide" : "Show"} ${title}`} onClick={toggle}>
           <span className="truncate">{title}</span>
           <ChevronDown size={14} style={{ color: "currentColor" }} className={cx("shrink-0 transition-transform duration-[var(--dur-fast)]", !open && "-rotate-90")} aria-hidden />
         </button>
@@ -330,14 +330,14 @@ function NavButton({ icon, children, onClick, right }: { icon: ReactNode; childr
   const rail = useRail();
   if (rail) {
     return (
-      <button onClick={onClick} title={typeof children === "string" ? `${children} (Ctrl K)` : undefined}
+      <button data-keytip="search" onClick={onClick} title={typeof children === "string" ? `${children} (Ctrl K)` : undefined}
         className="sidebar-item mx-auto flex h-9 w-10 items-center justify-center rounded-[var(--radius-sm)] text-muted hover:bg-hover hover:text-fg">
         <span className="sidebar-icon flex justify-center">{icon}</span>
       </button>
     );
   }
   return (
-    <button onClick={onClick} className="sidebar-item flex h-[30px] items-center gap-2 rounded-[var(--radius-sm)] px-2 text-muted hover:bg-hover hover:text-fg">
+    <button data-keytip="search" onClick={onClick} className="sidebar-item flex h-[30px] items-center gap-2 rounded-[var(--radius-sm)] px-2 text-muted hover:bg-hover hover:text-fg">
       <span className="sidebar-icon flex w-5 justify-center">{icon}</span>
       <span className="sidebar-label flex-1 text-left">{children}</span>
       {right}
@@ -421,7 +421,7 @@ function TreeItem({ page, childMap, depth }: { page: TreePage; childMap: Map<str
         style={{ paddingLeft: 4 + depth * 14 }}
       >
         {drop === "before" && <div className="absolute inset-x-1 -top-px h-0.5 rounded bg-accent" />}
-        <button className="icon-btn h-5 w-5 shrink-0" onClick={() => setOpenPersist(!open)}>
+        <button className="icon-btn h-5 w-5 shrink-0" title={open ? "Hide pages inside" : "Show pages inside"} onClick={() => setOpenPersist(!open)}>
           <ChevronRight size={13} className={cx("transition-transform", open && "rotate-90")} />
         </button>
         <Link href={`/p/${page.id}`} className="flex min-w-0 flex-1 items-center gap-1.5">
@@ -429,7 +429,7 @@ function TreeItem({ page, childMap, depth }: { page: TreePage; childMap: Map<str
           <span className="truncate">{page.title || "Untitled"}</span>
         </Link>
         <span className="flex items-center opacity-0 group-hover/item:opacity-100">
-          <Popover align="end" trigger={({ toggle }) => <button className="icon-btn h-5 w-5" onClick={toggle}><MoreHorizontal size={14} /></button>}>
+          <Popover align="end" trigger={({ toggle }) => <button title="More options" className="icon-btn h-5 w-5" onClick={toggle}><MoreHorizontal size={14} /></button>}>
             {(close) => (
               <>
                 <MenuItem icon={<Star size={14} />} onClick={() => { close(); run(() => toggleFavorite("page", page.id)); }}>Add / remove favorite</MenuItem>

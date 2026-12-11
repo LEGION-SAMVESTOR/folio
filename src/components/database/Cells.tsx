@@ -134,7 +134,7 @@ function EditorBody({ prop, value, save, close, rowId, relationTitles }: { prop:
           {list.map((f) => (
             <div key={f.url} className="flex items-center gap-2 px-1 text-sm">
               <FileIcon size={14} /><a href={f.url} target="_blank" rel="noreferrer" className="flex-1 truncate underline">{f.name}</a>
-              <button className="icon-btn" onClick={() => save(list.filter((x) => x.url !== f.url))}><X size={13} /></button>
+              <button title="Remove" className="icon-btn" onClick={() => save(list.filter((x) => x.url !== f.url))}><X size={13} /></button>
             </div>
           ))}
           <label className="btn cursor-pointer justify-center">

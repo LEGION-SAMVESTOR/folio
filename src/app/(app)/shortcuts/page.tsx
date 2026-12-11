@@ -7,6 +7,7 @@ type Row = [keys: string[][], what: string];
 const GROUPS: { title: string; rows: Row[] }[] = [
   { title: "Anywhere", rows: [
     [[["Ctrl", "K"], ["Ctrl", "P"]], "Quick find: jump to any task, client, page or person"],
+    [[["Alt"]], "Show a key on every sidebar option, then press that key to open it"],
     [[["Alt", "N"]], "New task"],
     [[["?"]], "Open this page"],
     [[["Ctrl", "Z"]], "Undo your last change (when you're not typing)"],

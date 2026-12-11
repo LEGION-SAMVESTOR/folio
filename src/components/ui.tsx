@@ -137,7 +137,7 @@ export function Modal({ open, onClose, children, width = 560, title }: { open: b
         {title && (
           <div className="flex items-center justify-between border-b border-line px-5 py-3">
             <div className="font-semibold">{title}</div>
-            <button className="icon-btn" onClick={onClose}><X size={16} /></button>
+            <button title="Close" className="icon-btn" onClick={onClose}><X size={16} /></button>
           </div>
         )}
         {children}
