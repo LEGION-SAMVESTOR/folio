@@ -26,7 +26,7 @@ Open http://localhost:3300. The first time, Folio shows **Set up sign-in**: type
 
 - **Ask for an account**: anyone can fill it in on the sign-in screen. It does nothing until an admin accepts it in **Admin → People**.
 - **Add person** (Admin → People): the admin picks the ID and Folio makes a temporary password. The person chooses their own on first sign-in.
-- **Forgot a password:** Admin → People → **Reset login**. If the admin forgets theirs, run `npm run reset-admin` on the server.
+- **Forgot a password:** Admin → People → **Reset login**. If the admin forgets theirs, run `npm run reset-admin` on the server; it saves a temporary password in `data/admin-login.txt`.
 - Five wrong tries locks that ID for a minute.
 
 ## Run it for the office (production)

@@ -58,12 +58,12 @@ export function PasswordField({ label, hint, ...p }: { label: string; hint?: str
 const ID_HINT = "Letters and numbers, no spaces.";
 const PW_HINT = "At least 8 characters.";
 
-export function LoginClient({ setup, admins, allowSignup, next, workspace }: {
-  setup: boolean; admins: { id: string; name: string }[]; allowSignup: boolean; next?: string; workspace: string;
+export function LoginClient({ setup, admin, allowSignup, next, workspace }: {
+  setup: boolean; admin?: string; allowSignup: boolean; next?: string; workspace: string;
 }) {
   const { run, pending } = useAction();
   const ready = useReady();
-  const [mode, setMode] = useState<"signin" | "signup" | "sent">("signin");
+  const [mode, setMode] = useState<"setup" | "signin" | "signup" | "sent">(setup ? "setup" : "signin");
   // submitted by hand, so a wrong password doesn't clear what was typed
   const submit = (fn: (fd: FormData) => Promise<unknown>, then?: () => void) => async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -72,20 +72,17 @@ export function LoginClient({ setup, admins, allowSignup, next, workspace }: {
   };
   const go = "btn btn-primary mt-1 h-11 w-full justify-center text-[15px]";
 
-  if (setup) return (
-    <AuthShell title="Set up sign-in" sub="Folio now uses an ID and password. Set the admin's first.">
+  if (mode === "setup") return (
+    <AuthShell title="Set up sign-in" sub={admin ? `Choose an ID and password for ${admin}, the admin.` : "Choose an ID and password for the admin."}>
       <form method="post" className="card flex flex-col gap-4 p-5" onSubmit={submit(setupAdmin)}>
         <TextField label="Setup code" name="code" required autoFocus autoComplete="off" placeholder="XXXX-XXXX" hint="Open setup-code.txt in Folio's data folder, on the computer running Folio." />
-        {admins.length ? (
-          <label className="block"><span className="mb-1.5 block text-sm font-medium">Admin</span>
-            <select name="user_id" className="input h-11 px-2 text-[16px]">{admins.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
-          </label>
-        ) : <TextField label="Your name" name="name" required maxLength={60} autoComplete="name" />}
+        {!admin && <TextField label="Your name" name="name" required maxLength={60} autoComplete="name" />}
         <TextField label="ID" name="login_id" required autoCapitalize="none" autoComplete="username" hint={ID_HINT} />
         <PasswordField label="Password" name="password" required autoComplete="new-password" hint={PW_HINT} />
         <PasswordField label="Password again" name="again" required autoComplete="new-password" />
         <button className={go} disabled={!ready || pending}>Set up and sign in</button>
       </form>
+      <button className="btn mx-auto mt-4 flex h-10 text-muted" onClick={() => setMode("signin")}>Already have an ID? Sign in</button>
     </AuthShell>
   );
 
@@ -108,7 +105,7 @@ export function LoginClient({ setup, admins, allowSignup, next, workspace }: {
         <PasswordField label="Password again" name="again" required autoComplete="new-password" />
         <button className={go} disabled={!ready || pending}>Send request</button>
       </form>
-      <button className="btn mx-auto mt-4 flex h-10 text-muted" onClick={() => setMode("signin")}>I already have an account</button>
+      <button className="btn mx-auto mt-4 flex h-10 text-muted" onClick={() => setMode("signin")}>Already have an ID? Sign in</button>
     </AuthShell>
   );
 
@@ -121,7 +118,8 @@ export function LoginClient({ setup, admins, allowSignup, next, workspace }: {
         <button className={go} disabled={!ready || pending}>{pending ? "Signing in…" : "Sign in"}</button>
       </form>
       <p className="mt-4 text-center text-sm text-muted">Forgot your password? The admin can give you a new one.</p>
-      {allowSignup && <button className="btn mx-auto mt-1 flex h-10 text-muted" onClick={() => setMode("signup")}>New here? Ask for an account</button>}
+      {setup ? <button className="btn mx-auto mt-1 flex h-10 text-muted" onClick={() => setMode("setup")}>First time? Set up the admin</button>
+        : allowSignup && <button className="btn mx-auto mt-1 flex h-10 text-muted" onClick={() => setMode("signup")}>New here? Ask for an account</button>}
     </AuthShell>
   );
 }

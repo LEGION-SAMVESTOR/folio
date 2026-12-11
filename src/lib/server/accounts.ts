@@ -13,6 +13,15 @@ export function needsSetup(): boolean {
   return !get("SELECT 1 FROM users u JOIN accounts a ON a.user_id = u.id WHERE u.active = 1 AND u.is_admin = 1 AND a.pass IS NOT NULL LIMIT 1");
 }
 
+/** The workspace has one admin: the first one made. */
+export function mainAdmin() {
+  return get<{ id: string; name: string }>("SELECT id, name FROM users WHERE active = 1 AND is_admin = 1 ORDER BY created_at, rowid LIMIT 1");
+}
+
+/** Where `npm run reset-admin` leaves the admin's temporary password. Removed once they choose their own. */
+export const ADMIN_LOGIN_FILE = path.join(/*turbopackIgnore: true*/ DATA_DIR, "admin-login.txt");
+export function clearAdminLogin() { fs.rmSync(ADMIN_LOGIN_FILE, { force: true }); }
+
 const CODE_FILE = path.join(/*turbopackIgnore: true*/ DATA_DIR, "setup-code.txt");
 /** One-time code, readable only on the server machine, so a stranger on the network can't claim the admin account. */
 export function setupCode(): string {

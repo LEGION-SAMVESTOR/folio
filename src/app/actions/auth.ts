@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { COOKIE, sign } from "@/lib/auth-core";
 import { all, get, getSetting, now, run, tx, uid } from "@/lib/db";
 import { checkPassword, cleanLoginId, hashPassword, loginIdProblem, passwordProblem } from "@/lib/password";
-import { checkThrottle, clearSetupCode, clearTries, createPerson, loginIdTaken, needsSetup, setAccount, setupCode, wrongTry } from "@/lib/server/accounts";
+import { checkThrottle, clearAdminLogin, clearSetupCode, clearTries, createPerson, loginIdTaken, mainAdmin, needsSetup, setAccount, setupCode, wrongTry } from "@/lib/server/accounts";
 import { seedWorkspace } from "@/lib/server/seed";
 import { getPrefs } from "@/lib/server/appearance";
 import { requireMe } from "@/lib/server/session";
@@ -67,16 +67,14 @@ async function setupAdmin__impl(fd: FormData) {
   if (!needsSetup()) throw new Error("Folio is already set up. Reload the page and sign in.");
   checkThrottle("*setup");
   if (str(fd, "code").trim().toUpperCase() !== setupCode()) { wrongTry("*setup"); throw new Error("That setup code isn't right"); }
-  const userId = str(fd, "user_id");
+  const userId = mainAdmin()?.id ?? "";
   const loginId = cleanLoginId(fd.get("login_id"));
   const pw = str(fd, "password");
   checkNew(loginId, pw, str(fd, "again"), userId || undefined);
   let id = userId;
   if (userId) {
-    if (!get("SELECT 1 FROM users WHERE id = ? AND active = 1 AND is_admin = 1", userId)) throw new Error("Pick an admin from the list");
     setAccount(userId, { loginId, pass: hashPassword(pw), mustChange: false });
   } else {
-    if (get("SELECT 1 FROM users WHERE is_admin = 1 AND active = 1")) throw new Error("Pick an admin from the list");
     const name = str(fd, "name", 60).trim();
     if (!name) throw new Error("Enter your name");
     id = tx(() => createPerson({ name, loginId, pass: hashPassword(pw), admin: true }));
@@ -98,6 +96,7 @@ async function changePassword__impl(fd: FormData) {
   if (pw !== str(fd, "again")) throw new Error("The two new passwords don't match");
   if (checkPassword(pw, a.pass)) throw new Error("Pick a password that's different from the current one");
   setAccount(me.id, { loginId: a.login_id, pass: hashPassword(pw), mustChange: false });
+  if (me.is_admin) clearAdminLogin();
   await setCookie(me.id); // other devices are signed out, this one stays
   redirect("/");
 }
